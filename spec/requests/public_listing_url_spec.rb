@@ -109,6 +109,27 @@ RSpec.describe "Public listing friendly URLs (novo core)", type: :request do
     expect(response).to redirect_to("/imoveis/")
   end
 
+  it "preserva uma busca somente por empreendimento sem impor finalidade" do
+    get "/imoveis", params: { v: "2", development: ["Residencial Horizonte"] }
+
+    expect(response).to have_http_status(:moved_permanently)
+    expect(response.location).to include("development%5B%5D=Residencial+Horizonte")
+    follow_redirect!(headers: { "Accept" => "application/json" })
+    expect(response).to have_http_status(:ok)
+    expect(codes_from_json).to be_empty
+  end
+
+  it "preserva texto, categoria e ordenação sem finalidade na navegação canônica" do
+    get "/imoveis", params: { v: "2", category: ["Apartamento"], search: "centro", sort: "price_asc" }
+
+    expect(response).to have_http_status(:moved_permanently)
+    query = Rack::Utils.parse_nested_query(URI.parse(response.location).query)
+    expect(query).to include("category" => ["Apartamento"], "search" => "centro", "sort" => "price_asc")
+    expect(query).not_to have_key("v")
+    follow_redirect!
+    expect(response).to have_http_status(:ok)
+  end
+
   it "submit com price_range canônico não vaza query" do
     get "/imoveis",
       params: {

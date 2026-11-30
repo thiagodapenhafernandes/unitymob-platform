@@ -22,6 +22,33 @@ RSpec.describe Habitation::SearchScopes, type: :model do
     end
   end
 
+  describe "busca textual com características importadas" do
+    it "busca em listas e objetos sem falhar com formatos JSON diferentes" do
+      listed = create(:habitation, caracteristicas: ["Sauna privativa"])
+      mapped = create(:habitation, caracteristicas: { "lazer" => "Sauna privativa" })
+      unrelated = create(:habitation, caracteristicas: ["Academia"])
+      listed.update_columns(caracteristicas: ["Sauna privativa"])
+      unrelated.update_columns(caracteristicas: ["Academia"])
+
+      expect(Habitation.public_property_search(search: "sauna")).to contain_exactly(listed, mapped)
+      expect(Habitation.public_property_search(search: "academia")).to contain_exactly(unrelated)
+    end
+
+    it "aplica filtros de características a listas importadas e mantém o escopo da conta" do
+      tenant = Tenant.default
+      matching = create(:habitation, tenant: tenant)
+      matching.update_columns(caracteristicas: ["Closet", "Churrasqueira", "Piscina", "Lavanderia"])
+      create(:habitation, tenant: tenant)
+      other_tenant = Tenant.create!(name: "Outra busca", slug: "outra-busca-#{SecureRandom.hex(4)}")
+      foreign = create(:habitation, tenant: other_tenant)
+      foreign.update_columns(caracteristicas: ["Closet", "Churrasqueira", "Piscina", "Lavanderia"])
+
+      %w[closet churrasqueira piscina lavanderia].each do |characteristic|
+        expect(tenant.habitations.public_property_search(characteristics: [characteristic])).to contain_exactly(matching)
+      end
+    end
+  end
+
   describe ".public_location_options" do
     it "deduplicates city and neighborhood options ignoring accents and casing" do
       first = create(:habitation, cidade: nil, bairro: nil)

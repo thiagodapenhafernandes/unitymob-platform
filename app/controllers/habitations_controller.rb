@@ -711,6 +711,7 @@ class HabitationsController < ApplicationController
       transaction_type category city bedrooms min_bedrooms suites min_suites
       parking min_parking bathrooms min_bathrooms min_area max_area min_price max_price
       characteristics furnished accepts_exchange accepts_financing search
+      neighborhood development constructor state target_price
     ].any? { |key| filters[key].present? }
   end
 
@@ -759,9 +760,16 @@ class HabitationsController < ApplicationController
   ].freeze
 
   def canonical_listing_url
-    path = PublicSearch::ListingUrl.build(search_params)
+    filters = search_params
     query = request.query_parameters.except(*LISTING_PATH_FILTER_KEYS).compact_blank
     query.delete("page") if query["page"].to_i <= 1
+    # A gramática do path exige finalidade. Buscas sem ela mantêm os filtros na query.
+    if filters[:transaction_type].blank?
+      query = query.merge(filters.to_h).transform_values { |value| value.is_a?(Array) ? value.compact_blank : value }.compact_blank
+      return query.empty? ? PublicSearch::ListingUrl.build : habitations_path(query)
+    end
+
+    path = PublicSearch::ListingUrl.build(filters)
     query_string = query.to_query
     query_string.present? ? "#{path}?#{query_string}" : path
   end
