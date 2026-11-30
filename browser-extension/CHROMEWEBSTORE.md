@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — Unitymob para WhatsApp
 
-> Last Updated: 2026-10-09
+> Last Updated: 2026-11-26
 
 ## Store Listing
 
@@ -32,6 +32,7 @@ Português (Brasil)
 
 | Version | File | Status |
 |---|---|---|
+| 0.4.26 | `browser-extension/unitymob-whatsapp-0.4.26-webstore.zip` | Generated; pending browser validation and store upload |
 | 0.4.25 | `browser-extension/unitymob-whatsapp-0.4.25-manual.zip` | Packaged for manual validation |
 | 0.4.24 | `browser-extension/unitymob-whatsapp-0.4.24-webstore.zip` | Ready |
 | 0.4.23 | `browser-extension/unitymob-whatsapp-0.4.23-manual.zip` | Ready for manual validation |
@@ -141,3 +142,21 @@ A declaração de privacidade deve incluir a foto de perfil do contato entre os 
 ### Pacote manual 0.4.25 — 2026-10-09
 
 Gerado ZIP para instalação descompactada no Chrome, mantendo a descoberta de imobiliária pelo Gateway e os estilos compactos do catálogo. Manifesto e assets locais conferidos; 114 testes passaram. Não publicado na Chrome Web Store. Conferir os screenshots do catálogo antes de uma nova publicação na loja.
+
+## 0.4.26 — 2026-11-26
+
+Novo pacote para a Chrome Web Store, incluindo os estilos compactos do catálogo já presentes no código: busca, filtros, contadores e miniaturas com dimensões limitadas. Mantém descoberta de contas pelo Gateway e permissões existentes. Inclui as funcionalidades da 0.4.25 e sua declaração de privacidade sobre fotos de contato. Não enviado à loja; validação autenticada no WhatsApp Web e atualização dos screenshots permanecem pendentes.
+
+Validação do pacote 0.4.26: build concluído, 114 testes passaram; referências locais do painel, regras de miniaturas/busca, manifesto na raiz sem key e integridade do ZIP conferidos.
+
+### Instalação manual 0.4.26
+
+`unitymob-whatsapp-0.4.26-manual.zip`: pacote com chave pública de desenvolvimento, ID estável `hokkkaibgfilkmgaohfblcigmhlppdhl` e descoberta pelo Gateway. O ZIP webstore omite key por exigência da loja; carregá-lo descompactado pode gerar outro ID, recusado na autorização com HTTP 400. Pacote manual gerado e integridade verificada; conexão real depende do ID permitido no servidor.
+
+## 0.4.27 — 2026-11-26 — modo desenvolvedor
+
+Pacote `unitymob-whatsapp-0.4.27-desenvolvedor.zip`, contendo pasta de mesmo nome para Carregar sem compactação. Manifesto com chave pública de desenvolvimento e ID fixo `hokkkaibgfilkmgaohfblcigmhlppdhl`; callback correspondente e descoberta multi-conta pelo Gateway preservados. Inclui estilos compactos do catálogo. 114 testes passaram; chave no ZIP, callback, referências locais e integridade conferidos. Não é pacote para envio à loja. Conexão autenticada no computador do usuário permanece pendente.
+
+### Preparação para deploy — 30/11/2026
+
+Build `dist-webstore` regenerado como 0.4.27 para alinhar manifesto e package.json, mantendo descoberta pelo Gateway e ID da loja. 114 testes da extensão passaram. Pacote manual antigo 0.4.25 removido do repositório; cópias de instalação locais ficam fora do commit. A publicação na Chrome Web Store e a validação autenticada no WhatsApp continuam pendentes.
