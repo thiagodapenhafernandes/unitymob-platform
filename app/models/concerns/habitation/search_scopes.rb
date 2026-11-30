@@ -6,6 +6,17 @@ module Habitation::SearchScopes
                               "THEN COALESCE(habitations.caracteristica_unica::text[], ARRAY[]::text[]) " \
                               "ELSE string_to_array(COALESCE(habitations.caracteristica_unica::text, ''), ',') " \
                               "END".freeze
+  CHARACTERISTIC_VALUES_SQL = <<~SQL.squish.freeze
+    SELECT value FROM jsonb_each_text(
+      CASE WHEN jsonb_typeof(habitations.caracteristicas) = 'object'
+      THEN habitations.caracteristicas ELSE '{}'::jsonb END
+    )
+    UNION ALL
+    SELECT value FROM jsonb_array_elements_text(
+      CASE WHEN jsonb_typeof(habitations.caracteristicas) = 'array'
+      THEN habitations.caracteristicas ELSE '[]'::jsonb END
+    )
+  SQL
   LOCATION_CITY_SQL = "COALESCE(NULLIF(TRIM(addresses.cidade), ''), NULLIF(TRIM(habitations.cidade), ''))".freeze
   LOCATION_NEIGHBORHOOD_SQL = "COALESCE(NULLIF(TRIM(addresses.bairro_comercial), ''), NULLIF(TRIM(habitations.bairro_comercial), ''), NULLIF(TRIM(addresses.bairro), ''), NULLIF(TRIM(habitations.bairro), ''))".freeze
   LOCATION_CITY_NORM_SQL = "LOWER(unaccent(#{LOCATION_CITY_SQL}))".freeze
@@ -434,7 +445,7 @@ module Habitation::SearchScopes
       if query.present?
         sanitized = query.strip.downcase
         where(
-          "EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE unaccent(?))",
+          "EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE unaccent(?))",
           "%#{sanitized}%"
         )
       end
@@ -530,12 +541,12 @@ module Habitation::SearchScopes
     scope :varanda, -> { 
       where("caracteristicas->> 'varanda' = 'true' OR " \
             "varanda_gourmet_flag = true OR " \
-            "EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%varanda%')")
+            "EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%varanda%')")
     }
     
     # Outras características via JSONB
     scope :churrasqueira, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%churrasqueira%') OR " \
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%churrasqueira%') OR " \
             "(jsonb_typeof(infra_estrutura) = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(infra_estrutura) WHERE unaccent(lower(value)) ILIKE '%churrasqueira%'))")
     }
 
@@ -551,19 +562,19 @@ module Habitation::SearchScopes
     }
     
     scope :sacada, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%sacada%')")
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%sacada%')")
     }
     
     scope :decorado, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%decorado%')")
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%decorado%')")
     }
     
     scope :vista_mar, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%vista%mar%')")
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%vista%mar%')")
     }
     
     scope :closet, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%closet%')")
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%closet%')")
     }
     
     scope :semi_mobiliado, -> {
@@ -577,11 +588,11 @@ module Habitation::SearchScopes
     
     scope :lavabo, -> {
       where("lavabo_flag = true OR " \
-            "EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%lavabo%')")
+            "EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%lavabo%')")
     }
     
     scope :lavanderia, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%lavanderia%')")
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%lavanderia%')")
     }
 
     scope :sol_manha, -> {
@@ -624,13 +635,13 @@ module Habitation::SearchScopes
     }
     
     scope :hidromassagem, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%hidromassagem%') OR " \
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%hidromassagem%') OR " \
             "(jsonb_typeof(infra_estrutura) = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(infra_estrutura) WHERE unaccent(lower(value)) ILIKE '%hidromassagem%'))")
     }
     
     scope :piscina, -> {
       where("piscina_flag = true OR " \
-            "EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%piscina%') OR " \
+            "EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%piscina%') OR " \
             "(jsonb_typeof(infra_estrutura) = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(infra_estrutura) WHERE unaccent(lower(value)) ILIKE '%piscina%'))")
     }
     
@@ -650,11 +661,11 @@ module Habitation::SearchScopes
     }
 
     scope :sala_estar, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%sala%estar%')")
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%sala%estar%')")
     }
     
     scope :sala_jantar, -> {
-      where("EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE '%sala%jantar%')")
+      where("EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE '%sala%jantar%')")
     }
     
     # Scopes de ordenação
@@ -984,7 +995,7 @@ module Habitation::SearchScopes
           "unaccent(nome_empreendimento) ILIKE unaccent(:q) OR " \
           "codigo ILIKE :q OR " \
           "EXISTS (SELECT 1 FROM unnest((#{UNIQUE_FEATURES_ARRAY_SQL})) AS feature WHERE unaccent(feature) ILIKE unaccent(:q)) OR " \
-          "EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) WHERE unaccent(lower(value)) ILIKE unaccent(:q)) OR " \
+          "EXISTS (SELECT 1 FROM (#{CHARACTERISTIC_VALUES_SQL}) AS characteristic_values WHERE unaccent(lower(value)) ILIKE unaccent(:q)) OR " \
           "(jsonb_typeof(infra_estrutura) = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(infra_estrutura) WHERE unaccent(lower(value)) ILIKE unaccent(:q)))",
           q: "%#{search_term}%"
         )
