@@ -1,6 +1,21 @@
 require "rails_helper"
 
 RSpec.describe Dwv::DevelopmentNameInference do
+  describe ".from_property_title" do
+    it "recognizes proper building names without changing complement inference" do
+      ["Yachthouse", "Ocean Palace", "Yachthouse By Pininfarina", "Res. Mar de Atlanta"].each do |name|
+        expect(described_class.from_property_title(name)).to eq(name)
+      end
+      expect(described_class.call("Yachthouse")).to be_nil
+    end
+
+    it "rejects generic titles, unit locators, marketing text and blank values" do
+      [nil, "", "Apartamento", "Apartamento com vista mar", "Vista Mar", "Luxo", "Unidade 2202 torre 1", "301", "Condomínio Fechado", "Fundos", "Belo apartamento"].each do |title|
+        expect(described_class.from_property_title(title)).to be_nil, title.inspect
+      end
+    end
+  end
+
   describe ".call" do
     it "reconhece nomes de empreendimento/residencial no complemento" do
       [

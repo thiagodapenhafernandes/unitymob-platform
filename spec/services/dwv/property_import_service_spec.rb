@@ -68,7 +68,7 @@ RSpec.describe Dwv::PropertyImportService do
       expect(habitation.address.complemento).to eq("101")
     end
 
-    it "updates only prices and sync metadata on an existing DWV record" do
+    it "preserves local fields while updating prices and sync metadata on an existing DWV record" do
       proprietor = tenant.proprietors.create!(name: "Proprietário local")
       constructor = Constructor.create!(name: "Construtora local")
       habitation = create(
@@ -78,6 +78,7 @@ RSpec.describe Dwv::PropertyImportService do
         codigo_dwv: "632439",
         imovel_dwv: "Sim",
         titulo_anuncio: "Título antigo",
+        nome_empreendimento: "Nome preenchido manualmente",
         proprietor: proprietor,
         constructor: constructor,
         construtora: "Construtora local",
@@ -101,6 +102,7 @@ RSpec.describe Dwv::PropertyImportService do
       habitation.reload
       expect(habitation.address.attributes).to eq(before_address)
 
+      expect(habitation.nome_empreendimento).to eq("Nome preenchido manualmente")
       expect(habitation.titulo_anuncio).to eq("Título antigo")
       expect(habitation.descricao_web.to_plain_text).to include("Descrição antiga")
       expect(habitation.area_privativa_m2).to eq(BigDecimal("99.0"))
@@ -278,6 +280,57 @@ RSpec.describe Dwv::PropertyImportService do
       expect(habitation.titulo_anuncio).to eq("Res. Mar de Atlanta")
       expect(habitation.nome_empreendimento).to eq("Res. Mar de Atlanta")
       expect(habitation.address.complemento).to eq("Apartamento 301")
+    end
+
+    it "recognizes an unmarked building name on initial third party import" do
+      payload = third_party_payload.deep_dup
+      payload["data"]["third_party_property"].merge!("title" => "Yachthouse", "type" => "Apartamento", "unit_info" => "Unidade 2202 torre 1")
+
+      habitation = described_class.new(payload, tenant: tenant).perform.fetch(:habitation)
+
+      expect(habitation.nome_empreendimento).to eq("Yachthouse")
+      expect(habitation.address.complemento).to eq("Unidade 2202 torre 1")
+    end
+
+    it "fills missing names independently for accounts sharing the same DWV id and preserves later edits" do
+      other_tenant = Tenant.create!(name: "Outra conta DWV", slug: "outra-conta-dwv-#{SecureRandom.hex(3)}")
+      records = [tenant, other_tenant].map do |account|
+        create(:habitation, tenant: account, codigo_dwv: "620000", imovel_dwv: "Sim", categoria: "Apartamento", nome_empreendimento: nil)
+      end
+      payload = third_party_payload.deep_dup
+      payload["data"]["third_party_property"].merge!("title" => "Yachthouse", "type" => "Apartamento")
+
+      described_class.new(payload, tenant: tenant).perform
+      expect(records.first.reload.nome_empreendimento).to eq("Yachthouse")
+      expect(records.last.reload.nome_empreendimento).to be_nil
+      records.first.update!(nome_empreendimento: "Nome manual")
+      described_class.new(payload, tenant: tenant).perform
+      described_class.new(payload, tenant: other_tenant).perform
+      expect(records.first.reload.nome_empreendimento).to eq("Nome manual")
+      expect(records.last.reload.nome_empreendimento).to eq("Yachthouse")
+    end
+
+    it "fills a missing name from structured building data without changing local category or address" do
+      habitation = create(:habitation, tenant: tenant, codigo_dwv: "632439", imovel_dwv: "Sim", categoria: "Apartamento", nome_empreendimento: nil, complemento: "Apto 12")
+      habitation.create_address!(logradouro: "Rua local", bairro: "Centro", cidade: "Itajaí", uf: "SC", complemento: "Apto 12")
+      described_class.new(unit_payload, tenant: tenant).perform
+      expect(habitation.reload.nome_empreendimento).to eq("Línea")
+      expect(habitation.address.reload.complemento).to eq("Apto 12")
+      expect(habitation.categoria).to eq("Apartamento")
+    end
+
+    it "does not fill a standalone house name or invent a name from a generic apartment title" do
+      habitation = create(:habitation, tenant: tenant, codigo_dwv: "632439", imovel_dwv: "Sim", categoria: "Casa", nome_empreendimento: nil)
+      described_class.new(unit_payload, tenant: tenant).perform
+      expect(habitation.reload.nome_empreendimento).to be_blank
+      expect(habitation.categoria).to eq("Casa")
+
+      payload = third_party_payload.deep_dup
+      payload["data"]["third_party_property"].merge!("title" => "Apartamento com vista mar", "type" => "Apartamento")
+      habitation = described_class.new(payload, tenant: tenant).perform.fetch(:habitation)
+      expect(habitation.nome_empreendimento).to be_blank
+      described_class.new(payload, tenant: tenant).perform
+      expect(habitation.reload.nome_empreendimento).to be_blank
     end
 
     it "não altera status nem publicação quando a DWV envia payload removido para imóvel existente" do

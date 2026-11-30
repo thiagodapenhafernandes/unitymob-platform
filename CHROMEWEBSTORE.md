@@ -1,14 +1,16 @@
 # Chrome Web Store — Unitymob para WhatsApp
 
-Atualizado em 10/09/2026. Pacote preparado: **0.4.13**. Ainda não enviado à loja.
+Atualizado em 26/11/2026. Pacote preparado: **0.4.26**. Ainda não enviado à loja.
+
+Documentação atual de permissões, privacidade e versões: `browser-extension/CHROMEWEBSTORE.md`. O pacote inclui os estilos compactos do catálogo. Validação autenticada no WhatsApp Web e screenshots pendentes.
 
 ## Identificação e pacote
 
-- Item existente: `anpohhipfkehheinckhpgbphcibifocm`.
-- ZIP: `browser-extension/unitymob-whatsapp-0.4.13-webstore.zip`.
+- Item existente: `daliegpkkjjfjjlilajomonpkgdmgiaj`.
+- ZIP: `browser-extension/unitymob-whatsapp-0.4.26-webstore.zip`.
 - Pasta de teste local: `browser-extension/releases/0.4.13` (ID de desenvolvimento preservado).
 - Manifest V3; Chrome 116 ou posterior.
-- A consulta pública à loja não revelou a versão publicada. Conferir a versão no painel antes de enviar; ela deve ser inferior a 0.4.13.
+- A consulta pública à loja não revelou a versão publicada. Conferir a versão no painel antes de enviar; ela deve ser inferior a 0.4.26.
 - Atualizar o item existente, sem criar outra extensão.
 
 ## Textos para a loja

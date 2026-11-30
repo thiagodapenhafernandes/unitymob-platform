@@ -209,6 +209,10 @@ module Dwv
           last_sync_status: "success",
           last_sync_message: "Sincronizado via DWV (preço atualizado)"
         }
+        if habitation.nome_empreendimento.blank? && !Habitation.standalone_category_without_development_name?(habitation.categoria)
+          name = resolved_development_name(habitation.categoria)
+          attrs[:nome_empreendimento] = name if name.present?
+        end
         refreshed_pictures = extract_pictures if @refresh_media
         attrs[:pictures] = refreshed_pictures if refreshed_pictures.present? && refreshed_pictures.size > Array(habitation.pictures).size
         habitation.assign_attributes(attrs)
@@ -400,7 +404,7 @@ module Dwv
       return nil if Habitation.standalone_category_without_development_name?(category)
 
       title = text_value(["third_party_property", "title"], ["title"])
-      Dwv::DevelopmentNameInference.call(title)
+      Dwv::DevelopmentNameInference.from_property_title(title)
     end
 
     def development_name_from_unit_context

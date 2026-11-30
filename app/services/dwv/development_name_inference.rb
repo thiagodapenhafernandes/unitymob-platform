@@ -41,6 +41,26 @@ module Dwv
       nil
     end
 
+    # Títulos DWV também trazem nomes próprios sem marcadores, como "Yachthouse".
+    # Mantém a inferência de complemento restrita e rejeita anúncios descritivos.
+    def from_property_title(text)
+      name = call(text)
+      return name if name.present?
+
+      cleaned = clean(text)
+      return nil if cleaned.blank? || cleaned.length < 3
+
+      folded = fold(cleaned)
+      return nil if GENERIC_DESCRIPTORS.include?(folded) || UNIT_LOCATOR.match?(folded)
+      return nil if folded.match?(/\b(apartamento|apto|casa|sobrado|cobertura|terreno|sala|loja|galpao|unidade|bloco|torre|venda|aluguel|locacao|vista|frente|mobiliado|mobiliada|luxo|quartos?|suites?|dormitorios?|oportunidade)\b/)
+
+      words = cleaned.split
+      return nil if words.size > 8 || !words.any? { |word| word.match?(/\A\p{Lu}/) }
+      return nil unless words.all? { |word| word.in?(%w[de da do das dos e by By]) || word.match?(/\A\p{Lu}[\p{L}'’.-]*\z/) }
+
+      cleaned
+    end
+
     def development_name?(text)
       cleaned = clean(text)
       return false if cleaned.blank? || cleaned.length < 5
