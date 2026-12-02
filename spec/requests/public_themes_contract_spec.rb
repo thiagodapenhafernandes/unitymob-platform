@@ -60,6 +60,27 @@ RSpec.describe "Contrato dos temas públicos", type: :request do
         expect(response.body).not_to include("Private Corporate")
       end
 
+      it "separa aluguel anual de diária na busca compartilhada" do
+        monthly = create(:habitation, tenant:, status: "Aluguel", intake_modalidade: nil,
+          valor_locacao_cents: 300_000, exibir_no_site_flag: true, address_attributes: address)
+        daily = create(:habitation, tenant:, status: "Diária", intake_modalidade: nil,
+          valor_locacao_cents: 30_000, exibir_no_site_flag: true, address_attributes: address)
+        daily_modality = create(:habitation, tenant:, status: "Aluguel", intake_modalidade: "locacao_diaria",
+          valor_locacao_cents: 40_000, exibir_no_site_flag: true, address_attributes: address)
+
+        get "/imoveis/aluguel"
+        expect(response).to have_http_status(:ok)
+        ids = html.css("[data-property-id]").map { |node| node["data-property-id"] }
+        expect(ids).to include(monthly.id.to_s)
+        expect(ids).not_to include(daily.id.to_s, daily_modality.id.to_s)
+
+        get "/imoveis/diaria"
+        expect(response).to have_http_status(:ok)
+        ids = html.css("[data-property-id]").map { |node| node["data-property-id"] }
+        expect(ids).to include(daily.id.to_s, daily_modality.id.to_s)
+        expect(ids).not_to include(monthly.id.to_s)
+      end
+
       it "publica diária na busca e no detalhe com preço por dia e sem total mensal" do
         property = create(:habitation, tenant: tenant, codigo: "9780-DIARIA", status: "Diária",
           titulo_anuncio: "Apartamento de temporada", valor_locacao_cents: 300_000, valor_venda_cents: 0,

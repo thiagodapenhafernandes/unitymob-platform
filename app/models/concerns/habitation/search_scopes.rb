@@ -840,7 +840,9 @@ module Habitation::SearchScopes
 
       # Tipo de transação
       query = query.for_sale if params[:transaction_type] == 'venda' && !exact_code
-      query = query.for_rent if (params[:transaction_type] == 'aluguel' || params[:transaction_type] == 'locacao') && !exact_code
+      if params[:transaction_type].in?(%w[aluguel locacao]) && !exact_code
+        query = query.for_rent.where.not(id: query.for_daily_rental.reselect(:id))
+      end
       
       query = query.for_daily_rental if params[:transaction_type] == "diaria" && !exact_code
 
