@@ -4274,6 +4274,13 @@ RSpec.describe "Admin::Habitations", type: :request do
     expect(response.body).to include("Residencial")
     expect(response.body).to include("Características do imóvel")
     expect(response.body).to include("Infraestrutura")
+    area_column = Nokogiri::HTML(response.body).css(".capture-sheet__columns > div").find do |column|
+      column.at_css("h2")&.text == "Área"
+    end
+    expect(area_column.css(".capture-sheet__field > span:first-child").map(&:text)).to eq(
+      ["Privativa:", "Total:", "Dimens. do terreno:", "Topografia:", "Placas:"]
+    )
+    expect(area_column.css(".capture-sheet__value").last.text).to be_blank
     expect(response.body).not_to include(habitation.codigo)
     expect(response.body).not_to include("Rua Residencial Preenchida")
     expect(response.body).not_to include("R$ 1.350.000,00")

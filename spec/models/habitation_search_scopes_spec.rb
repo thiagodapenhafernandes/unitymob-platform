@@ -11,7 +11,9 @@ RSpec.describe Habitation::SearchScopes, type: :model do
       expect(Habitation.advanced_search({ transaction_type: "diaria", min_price: 250, max_price: 450 }, base_scope: base)).to contain_exactly(cheap)
       expect(Habitation.advanced_search({ transaction_type: "diaria", target_price: 300 }, base_scope: base)).to contain_exactly(cheap)
       expect(Habitation.advanced_search({ transaction_type: "diaria", sort: "price_asc" }, base_scope: base)).to eq([cheap, expensive])
-      expect(Habitation.advanced_search({ transaction_type: "aluguel" }, base_scope: base)).to include(monthly)
+      %w[aluguel locacao].each do |transaction_type|
+        expect(Habitation.advanced_search({ transaction_type: }, base_scope: base)).to contain_exactly(monthly)
+      end
       expect(Habitation.advanced_search({ transaction_type: "venda" }, base_scope: base)).to include(cheap, expensive)
     end
   end
