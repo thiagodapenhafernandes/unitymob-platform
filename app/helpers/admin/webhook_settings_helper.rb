@@ -11,7 +11,15 @@ module Admin::WebhookSettingsHelper
       "attribution_data" => { "gclid" => "TEST_GCLID", "gbraid" => "TEST_GBRAID", "wbraid" => "TEST_WBRAID",
         "utm_source" => "google", "utm_medium" => "cpc", "utm_campaign" => "campanha_exemplo" }
     )
-    if event_name == "lead_inquiry"
+    if event_name == "whatsapp_campaign_accepted"
+      data = { id: 48213, name: "Cliente Exemplo", email: "cliente@example.test", phone: "5547999999999",
+        origin: Whatsapp::CampaignAcceptedWebhook::SOURCE, campaign_id: 123, campaign_name: "Campanha exemplo",
+        campaign_message_id: 456, recipient_id: 789, message: "Olá, Cliente Exemplo! Confira nossos imóveis.",
+        meta_message_id: "wamid.exemplo", accepted_at: Time.current.iso8601 }
+      return WebhookService.build_payload(event_name, data).merge(
+        event_id: "whatsapp_campaign_accepted:exemplo:456", transaction_id: "whatsapp_campaign_accepted:exemplo:456",
+        source: { name: Whatsapp::CampaignAcceptedWebhook::SOURCE })
+    elsif event_name == "lead_inquiry"
       data["complemented_inquiry"] = true
     elsif event_name == "form_submitted"
       data = { "name" => "Cliente Exemplo", "email" => "cliente@example.com", "message" => "Gostaria de saber mais.",

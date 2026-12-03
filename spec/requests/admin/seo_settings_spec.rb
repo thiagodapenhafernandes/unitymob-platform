@@ -136,4 +136,33 @@ RSpec.describe "Admin::SeoSettings", type: :request do
     )
     expect(seo_setting.focus_keywords.pluck(:keyword)).to contain_exactly("imóveis", "centro")
   end
+  it "localiza uma busca pela URL com UTMs e por termos dos filtros" do
+    seo_setting.update!(canonical_key: Seo::PageIdentity.property_listing_key(category: ["Apartamento", "Cobertura"], transaction_type: "aluguel"),
+      canonical_path: "/imoveis?category%5B%5D=Apartamento&category%5B%5D=Cobertura&transaction_type=aluguel",
+      normalized_params: { category: ["Apartamento", "Cobertura"], transaction_type: "aluguel" },
+      last_generated_from_path: "/imoveis/aluguel/apartamento+cobertura?utm_source=google")
+    get admin_seo_settings_path, params: { q: "https://site.example/imoveis/aluguel/apartamento+cobertura?utm_source=google&utm_campaign=aluguel" }
+    expect(response).to have_http_status(:ok)
+    expect(Nokogiri::HTML(response.body).at_css("table").text).to include("Buscar imóveis")
+    get admin_seo_settings_path, params: { q: "Apartamento", page_type: "property_listing" }
+    expect(Nokogiri::HTML(response.body).at_css("table").text).to include("Buscar imóveis")
+    get admin_seo_settings_path, params: { q: "https://site.example/imoveis?utm_source=google&transaction_type=aluguel&category%5B%5D=Apartamento&category%5B%5D=Cobertura" }
+    expect(Nokogiri::HTML(response.body).at_css("table").text).to include("Buscar imóveis")
+  end
+
+  it "não expõe páginas de outra conta nos filtros e trata curingas como texto" do
+    other = Tenant.create!(name: "Outro site", slug: "seo-other-#{SecureRandom.hex(4)}")
+    other.seo_settings.create!(page_name: "other", canonical_key: "other", meta_title: "Segredo da outra conta", page_type: "property_listing", canonical_path: "/imoveis")
+    get admin_seo_settings_path, params: { q: "Segredo" }
+    expect(Nokogiri::HTML(response.body).at_css("table").text).not_to include("Segredo da outra conta")
+    get admin_seo_settings_path, params: { q: "%" }
+    expect(Nokogiri::HTML(response.body).at_css("table").text).not_to include("Buscar imóveis")
+    expect(response.body).to include("Nenhuma página encontrada", "Revise o texto ou o tipo selecionado.")
+  end
+
+  it "aceita links com parâmetros malformados sem interromper o inventário" do
+    get admin_seo_settings_path, params: { q: "https://site.example/imoveis?city[]=Centro&city[bairro]=Praia" }
+    expect(response).to have_http_status(:ok)
+  end
+
 end

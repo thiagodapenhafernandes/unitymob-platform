@@ -75,4 +75,51 @@ RSpec.describe "Public SEO rendering", type: :request do
     schema = html.css('script[type="application/ld+json"]').map { |node| JSON.parse(node.text) }.find { |data| data["@type"] == "ItemList" }
     expect(schema.fetch("name")).to eq(html.at_css("title").text)
   end
+  it "keeps search metadata stable when a result has a discount, unless explicitly filtered" do
+    host! "localhost"
+    property = create(:habitation, tenant: Tenant.default, valor_venda_cents: 100_000_000, valor_venda_anterior_cents: 120_000_000)
+    filters = { city: ["Balneário Camboriú"], transaction_type: "venda" }
+    get "/imoveis", params: filters
+    html = Nokogiri::HTML(response.body)
+    title = html.at_css("title").text
+    expect(title).to include("à Venda", "Balneário Camboriú")
+    expect(title).not_to match(/Preço Baixo|Desconto|Luxo|Exclusividade|Valor Reduzido/)
+    expect(html.at_css('meta[name="description"]')["content"]).not_to include("valor reduzido")
+    property.update!(valor_venda_anterior_cents: nil)
+    get "/imoveis", params: filters.merge(utm_campaign: "outra-campanha")
+    expect(Nokogiri::HTML(response.body).at_css("title").text).to eq(title)
+    get "/imoveis", params: filters.merge(characteristics: ["opportunity"])
+    opportunity_html = Nokogiri::HTML(response.body)
+    expect(opportunity_html.at_css("title").text).to include("Valor Reduzido")
+    expect(opportunity_html.at_css('meta[name="description"]')["content"]).to include("Opções com valor reduzido.")
+    expect(opportunity_html.at_css('meta[name="description"]')["content"]).not_to include("com com")
+  end
+
+  it "applies the exact search manual title across UTMs and preserves it on discovery" do
+    host! "localhost"
+    create(:habitation, tenant: Tenant.default)
+    filters = { city: ["Balneário Camboriú"], transaction_type: "venda" }
+    get "/imoveis", params: filters
+    seo = Tenant.default.seo_settings.find_by!(page_type: "property_listing")
+    seo.update!(meta_title: "Seleção aprovada para campanha", manual_mode: true, active: true, apply_to_public: true)
+    get "/imoveis", params: filters.merge(utm_source: "google", utm_campaign: "campanha")
+    html = Nokogiri::HTML(response.body)
+    expect(html.at_css("title").text).to eq("Seleção aprovada para campanha")
+    expect(html.at_css("h1").text).to include("à venda", "Balneário Camboriú")
+    expect(seo.reload.meta_title).to eq("Seleção aprovada para campanha")
+  end
+
+  it "refreshes old discovered search metadata without overwriting manually approved or AI generated copy" do
+    host! "localhost"
+    create(:habitation, tenant: Tenant.default)
+    get "/imoveis", params: { transaction_type: "venda" }
+    seo = Tenant.default.seo_settings.find_by!(page_type: "property_listing")
+    seo.update!(meta_title: "Preço Baixo: antigo", manual_mode: false, auto_discovered: true)
+    get "/imoveis", params: { transaction_type: "venda", utm_source: "google" }
+    expect(seo.reload.meta_title).not_to include("Preço Baixo")
+    seo.update!(meta_title: "Texto da IA", ai_generated_at: Time.current)
+    get "/imoveis", params: { transaction_type: "venda", utm_source: "meta" }
+    expect(seo.reload.meta_title).to eq("Texto da IA")
+  end
+
 end

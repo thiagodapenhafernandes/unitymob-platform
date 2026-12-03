@@ -8671,6 +8671,42 @@ ALTER SEQUENCE public.whatsapp_campaign_unsubscribes_id_seq OWNED BY public.what
 
 
 --
+-- Name: whatsapp_campaign_webhook_deliveries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.whatsapp_campaign_webhook_deliveries (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    whatsapp_campaign_message_id bigint CONSTRAINT whatsapp_campaign_webhook_d_whatsapp_campaign_message__not_null NOT NULL,
+    webhook_setting_id bigint CONSTRAINT whatsapp_campaign_webhook_deliverie_webhook_setting_id_not_null NOT NULL,
+    url character varying NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    delivered_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: whatsapp_campaign_webhook_deliveries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.whatsapp_campaign_webhook_deliveries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: whatsapp_campaign_webhook_deliveries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.whatsapp_campaign_webhook_deliveries_id_seq OWNED BY public.whatsapp_campaign_webhook_deliveries.id;
+
+
+--
 -- Name: whatsapp_campaigns; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10286,6 +10322,13 @@ ALTER TABLE ONLY public.whatsapp_campaign_unsubscribes ALTER COLUMN id SET DEFAU
 
 
 --
+-- Name: whatsapp_campaign_webhook_deliveries id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_campaign_webhook_deliveries ALTER COLUMN id SET DEFAULT nextval('public.whatsapp_campaign_webhook_deliveries_id_seq'::regclass);
+
+
+--
 -- Name: whatsapp_campaigns id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -11896,6 +11939,14 @@ ALTER TABLE ONLY public.whatsapp_campaign_unsubscribes
 
 
 --
+-- Name: whatsapp_campaign_webhook_deliveries whatsapp_campaign_webhook_deliveries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_campaign_webhook_deliveries
+    ADD CONSTRAINT whatsapp_campaign_webhook_deliveries_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: whatsapp_campaigns whatsapp_campaigns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -12060,6 +12111,20 @@ CREATE INDEX idx_automation_workflow_versions_on_workflow_status ON public.autom
 --
 
 CREATE UNIQUE INDEX idx_automation_workflow_versions_unique_number ON public.automation_workflow_versions USING btree (automation_workflow_id, version_number);
+
+
+--
+-- Name: idx_campaign_webhooks_message; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_campaign_webhooks_message ON public.whatsapp_campaign_webhook_deliveries USING btree (whatsapp_campaign_message_id);
+
+
+--
+-- Name: idx_campaign_webhooks_unique_destination; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_campaign_webhooks_unique_destination ON public.whatsapp_campaign_webhook_deliveries USING btree (whatsapp_campaign_message_id, webhook_setting_id);
 
 
 --
@@ -12585,6 +12650,13 @@ CREATE INDEX idx_on_vista_habitation_code_occurred_at_914b53c11a ON public.habit
 --
 
 CREATE INDEX idx_on_vista_habitation_code_occurred_at_965a8d5412 ON public.client_interactions USING btree (vista_habitation_code, occurred_at);
+
+
+--
+-- Name: idx_on_webhook_setting_id_8877a6bd49; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_webhook_setting_id_8877a6bd49 ON public.whatsapp_campaign_webhook_deliveries USING btree (webhook_setting_id);
 
 
 --
@@ -18685,6 +18757,13 @@ CREATE INDEX index_whatsapp_campaign_unsubscribes_on_tenant_id ON public.whatsap
 
 
 --
+-- Name: index_whatsapp_campaign_webhook_deliveries_on_tenant_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_whatsapp_campaign_webhook_deliveries_on_tenant_id ON public.whatsapp_campaign_webhook_deliveries USING btree (tenant_id);
+
+
+--
 -- Name: index_whatsapp_campaigns_on_audience_definition; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -19993,6 +20072,14 @@ ALTER TABLE ONLY public.vista_file_assets
 
 
 --
+-- Name: whatsapp_campaign_webhook_deliveries fk_rails_4f25c30376; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_campaign_webhook_deliveries
+    ADD CONSTRAINT fk_rails_4f25c30376 FOREIGN KEY (webhook_setting_id) REFERENCES public.webhook_settings(id) ON DELETE CASCADE;
+
+
+--
 -- Name: check_ins fk_rails_4ffa2041a7; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21257,6 +21344,14 @@ ALTER TABLE ONLY public.user_meta_integrations
 
 
 --
+-- Name: whatsapp_campaign_webhook_deliveries fk_rails_b1a0b43d8f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_campaign_webhook_deliveries
+    ADD CONSTRAINT fk_rails_b1a0b43d8f FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
 -- Name: automation_events fk_rails_b1cdd6b9ed; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -21606,6 +21701,14 @@ ALTER TABLE ONLY public.automation_execution_steps
 
 ALTER TABLE ONLY public.ai_property_share_audit_events
     ADD CONSTRAINT fk_rails_c5d6831be9 FOREIGN KEY (habitation_id) REFERENCES public.habitations(id);
+
+
+--
+-- Name: whatsapp_campaign_webhook_deliveries fk_rails_c5ea2d98fd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.whatsapp_campaign_webhook_deliveries
+    ADD CONSTRAINT fk_rails_c5ea2d98fd FOREIGN KEY (whatsapp_campaign_message_id) REFERENCES public.whatsapp_campaign_messages(id) ON DELETE CASCADE;
 
 
 --
@@ -22425,6 +22528,7 @@ ALTER TABLE ONLY public.whatsapp_attendances
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203150000'),
 ('20261126170000'),
 ('20261126160000'),
 ('20261124120000'),

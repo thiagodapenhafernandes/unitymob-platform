@@ -36,6 +36,7 @@
     <%= ax_operational_panel(eyebrow: "02 · Gatilhos", title: "Eventos e filtros") do %>
       <%= ax_studio_group(title: "Quando enviar", subtitle: "Selecione os acontecimentos que esta integração deve receber. Alterações no CRM são opcionais e não dependem do modal do site.") do %>
         <%= ax_check_group(form: f, method: :subscribed_events, legend: "Eventos enviados", choices: WebhookSetting::EVENTS.to_a) %>
+        <p class="ax-field__hint">“Disparo de WhatsApp aceito pela Meta” envia o contato, a campanha e a mensagem após o aceite do envio. Não confirma entrega, leitura ou interesse. Independe dos filtros de formulários e não cria um lead no CRM.</p>
         <p class="ax-field__hint">“Lead capturado” é a criação pelo site. “Qualificado” ocorre quando corretor ou gestor muda sua avaliação para Qualificado; não é inferido pelo nome da etapa.</p>
         <p class="ax-field__hint">Se marcar “Qualificação alterada” e “Lead marcado como qualificado”, a mesma mudança pode gerar dois eventos distintos.</p>
       <% end %>

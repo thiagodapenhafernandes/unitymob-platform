@@ -46,12 +46,17 @@
         <% end %>
       <% end %>
 
+      <%= ax_inline_notice(tone: :info, icon: "info-circle") do %>
+        Para aplicar sua edição à pesquisa, mantenha “Ativo”, “Usar na página pública” e “Usar metadados personalizados” ligados. Esse modo preserva a edição na descoberta automática. O título de compartilhamento é configurado separadamente abaixo.
+      <% end %>
+
       <%= ax_operational_panel(eyebrow: "Buscadores", title: "Snippet para buscadores", actions: ax_badge("Score #{seo_setting.seo_score.to_i}", tone: :gray)) do %>
         <p class="seo-editor-section-intro">Título, descrição, keywords foco e texto introdutório usados na busca orgânica.</p>
 
         <%= ax_field_grid do %>
           <div class="ax-span-12">
-            <%= ax_text_field(form: f, method: :meta_title, label: "Meta title",
+            <%= ax_text_field(form: f, method: :meta_title, label: "Título da aba e dos buscadores",
+                  hint: "Altera o título do navegador. O cabeçalho visível da pesquisa continua descrevendo os filtros.",
                   label_options: { class_name: "seo-editor-field-head" },
                   label_meta: tag.span(safe_join([tag.span(title_length, data: { seo_count: "title" }), "/65"]), class: "seo-editor-counter"),
                   data: { seo_field: "title" }) %>
@@ -105,7 +110,7 @@
         <p class="seo-editor-section-intro">Flags operacionais que definem ativação, exposição pública e indexação.</p>
 
         <%= ax_field_grid(class_name: "seo-editor-toggle-grid") do %>
-          <% [["active", "Ativo"], ["apply_to_public", "Usar na página pública"], ["manual_mode", "Manual"], ["robots_index", "Index"], ["robots_follow", "Follow"]].each do |field, label| %>
+          <% [["active", "Ativo"], ["apply_to_public", "Usar na página pública"], ["manual_mode", "Usar metadados personalizados"], ["robots_index", "Index"], ["robots_follow", "Follow"]].each do |field, label| %>
             <div class="ax-span-4">
               <%= ax_toggle_chip(f, field.to_sym, label:, class_name: "ax-toggle-chip--full", input_data: { seo_field: field }) %>
             </div>

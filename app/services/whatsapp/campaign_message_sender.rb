@@ -82,8 +82,11 @@ module Whatsapp
     def persist_acceptance!(outbound, result)
       attempts = 0
       begin
-        outbound.update!(status: "sent", wa_message_id: result[:message_id], sent_at: Time.current, error_message: nil)
-        campaign_message.mark_sent!(message_id: result[:message_id], whatsapp_message: outbound)
+        campaign_message.class.transaction do
+          outbound.update!(status: "sent", wa_message_id: result[:message_id], sent_at: Time.current, error_message: nil)
+          campaign_message.mark_sent!(message_id: result[:message_id], whatsapp_message: outbound)
+          CampaignAcceptedWebhook.call(campaign_message, outbound)
+        end
       rescue ActiveRecord::StatementInvalid, ActiveRecord::ConnectionNotEstablished
         attempts += 1
         raise if attempts >= 3

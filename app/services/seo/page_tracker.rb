@@ -43,6 +43,9 @@ module Seo
         return seo
       end
 
+      if seo.page_type == "property_listing" && seo.auto_discovered? && seo.ai_generated_at.nil?
+        identity[:refresh_public_metadata] = true
+      end
       attributes = attributes_for(identity, created)
       attributes[:canonical_url] = seo.canonical_url if !created && seo.public_url(public_base_url) == attributes[:canonical_url]
       seo.assign_attributes(attributes)
