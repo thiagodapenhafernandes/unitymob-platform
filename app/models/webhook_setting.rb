@@ -25,6 +25,7 @@ class WebhookSetting < ApplicationRecord
     "forms" => "Formulários selecionados"
   }.freeze
   EVENTS = {
+    "whatsapp_campaign_accepted" => "Disparo de WhatsApp aceito pela Meta",
     "lead_created" => "Lead capturado no site",
     "lead_inquiry" => "Nova consulta de lead existente",
     "form_submitted" => "Formulário enviado",

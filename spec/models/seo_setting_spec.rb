@@ -29,6 +29,13 @@ RSpec.describe SeoSetting, type: :model do
     expect(Footer::QuickLinksService).to have_received(:clear_cache).once
   end
 
+  it "invalidates public page cache when switching to custom metadata without changing the text" do
+    seo = described_class.create!(page_name: "manual-cache", canonical_key: "manual-cache", page_type: "property_listing", canonical_path: "/imoveis", manual_mode: false)
+    allow(PublicSite::PageVersion).to receive(:bump)
+    seo.update!(manual_mode: true)
+    expect(PublicSite::PageVersion).to have_received(:bump).with(seo.tenant_id)
+  end
+
   describe "#social_image_url" do
     it "prioriza a imagem específica da página sobre a imagem global" do
       seo_setting = described_class.new(og_image: "/icon.png")

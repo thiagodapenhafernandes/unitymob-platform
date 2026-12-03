@@ -127,6 +127,17 @@
     <% end %>
   <% end %>
 
+  <%= ax_operational_panel(eyebrow: "Localizar", title: "Encontrar página ou busca") do %>
+    <%= ax_filter_form(url: admin_seo_settings_path, reset_path: admin_seo_settings_path, submit_label: "Buscar", filter_label: "Localizar página SEO", aria: { label: "Localizar página SEO" }) do |f| %>
+      <%= ax_text_field(form: f, method: :q, type: :search, label: "Título, filtros ou URL da página", value: @query,
+            placeholder: "Cole o link da pesquisa ou digite um bairro, tipo ou título", aria: { describedby: "seo-search-hint" }) %>
+      <%= ax_select_field(form: f, method: :page_type, label: "Tipo de página",
+            choices: @page_types.map { |type| [SeoSetting.page_type_label_for(type), type] },
+            select_options: { include_blank: "Todos os tipos", selected: @page_type }) %>
+    <% end %>
+    <p id="seo-search-hint" class="ax-field__hint">Links com UTMs localizam a mesma página. A busca precisa já estar no inventário.</p>
+  <% end %>
+
   <% table_actions = ax_pagination(@seo_settings, params: request.query_parameters, class_name: "ax-pagination--embedded") %>
   <%= ax_operational_panel(eyebrow: "Inventário", title: "Páginas monitoradas", actions: table_actions) do %>
     <div class="ax-table-wrap">
@@ -211,7 +222,9 @@
           <% if @seo_settings.blank? %>
             <tr>
               <td colspan="6">
-                <%= ax_empty_state(title: "Nenhuma página SEO", description: "Use a descoberta automática ou crie um registro manual.", icon: "search") %>
+                <% filtering = @query.present? || @page_type.present? %>
+                <%= ax_empty_state(title: filtering ? "Nenhuma página encontrada" : "Nenhuma página SEO",
+                      description: filtering ? "Revise o texto ou o tipo selecionado. A página precisa já estar no inventário." : "Use a descoberta automática ou crie um registro manual.", icon: "search") %>
               </td>
             </tr>
           <% end %>

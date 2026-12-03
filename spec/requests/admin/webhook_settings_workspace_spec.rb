@@ -24,6 +24,16 @@ RSpec.describe "Admin::WebhookSettings workspace", type: :request do
     expect(webhook.reload.subscribed_events).to eq(%w[qualified_lead lead_stage_changed])
   end
 
+  it "permite optar pelo disparo aceito sem ativar o evento nos destinos existentes" do
+    webhook = admin.tenant.webhook_settings.create!(enabled: true, webhook_url: "https://example.test/campaign")
+    expect(webhook.subscribed_events).not_to include("whatsapp_campaign_accepted")
+    patch admin_webhook_setting_path(webhook), params: { webhook_setting: { subscribed_events: ["whatsapp_campaign_accepted"] } }
+    expect(response).to redirect_to(admin_webhook_settings_path)
+    expect(webhook.reload.subscribed_events).to eq(["whatsapp_campaign_accepted"])
+    get edit_admin_webhook_setting_path(webhook)
+    expect(response.body).to include("Disparo de WhatsApp aceito pela Meta", "campaign_name", "meta_message_id")
+  end
+
   it "renderiza compartilhamento e webhooks de saida com os contratos densos" do
     WebhookSetting.create!(webhook_url: "https://example.com/outbound", description: "CRM externo", enabled: true)
 

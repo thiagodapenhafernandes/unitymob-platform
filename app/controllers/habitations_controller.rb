@@ -60,7 +60,6 @@ class HabitationsController < ApplicationController
     
     # SEO page name
     @page_name = 'imoveis'
-    @discounted_results_present = discounted_results_present?
     
     # Definir meta tags para SEO
     @listing_heading = [category_label, { "venda" => "à venda", "aluguel" => "para alugar", "locacao" => "para alugar", "diaria" => "para locação diária" }[params[:transaction_type]], "em", selected_locations.presence&.to_sentence || location_label].compact.join(" ")
@@ -836,43 +835,9 @@ class HabitationsController < ApplicationController
                        else ''
                        end
 
-    # Check for specific scenarios
-    is_reduced = params[:characteristics]&.include?('opportunity') || @discounted_results_present
-    
-    is_luxury = params[:min_price].to_i > 2_000_000 || params[:quadra_mar] == '1' || params[:frente_mar] == '1'
-    
-    # Varied Templates (Randomized selection to avoid robotic patterns)
-    templates = []
-    
-    if is_reduced
-      templates << "Oportunidade: #{category} com Valor Reduzido em #{city}"
-      templates << "Preço Baixo: #{category} em #{city} com Desconto"
-      templates << "Ofertas de #{category} em #{city} - Aproveite"
-    elsif is_luxury
-      templates << "#{category} de Alto Padrão em #{city} - Exclusividade"
-      templates << "Luxo e Sofisticação: #{category} em #{city}"
-      templates << "Os Melhores #{category} em #{city} estão Aqui"
-    else
-      # Standard variations
-      if transaction_term.present?
-        templates << "#{category} #{transaction_term} em #{city}"
-        templates << "Encontre seu #{category} #{transaction_term} em #{city}"
-        templates << "Busca de #{category} #{transaction_term} na região de #{city}"
-        templates << "#{category} em #{city} - Veja Opções #{transaction_term}"
-      else
-        templates << "#{category} em #{city} - Confira as Novidades"
-        templates << "Imobiliária em #{city} - Veja #{category}"
-        templates << "Seleção de #{category} em #{city} e Região"
-      end
-    end
-    
-    # Select a template deterministically based on page content to avoid SEO flickering
-    # Normalized filters keep campaign parameters out of the title selection
-    seed = Seo::PageIdentity.new(self).to_h.fetch(:normalized_params, {}).to_json.chars.sum(&:ord)
-    selected_title = templates[seed % templates.length]
-    
-    # Append minimal suffix
-    "#{selected_title} | #{public_site_name}"
+    title = [category, transaction_term.presence, "em", city].compact.join(" ")
+    title += " com Valor Reduzido" if opportunity_search?
+    "#{title} | #{public_site_name}"
   end
   
   def build_index_description
@@ -906,7 +871,7 @@ class HabitationsController < ApplicationController
     features = []
     features << "frente mar" if params[:vista_frente_mar_flag] == '1'
     features << "mobiliado" if params[:mobiliado_flag] == '1'
-    features << "com valor reduzido" if @discounted_results_present
+    features << "valor reduzido" if opportunity_search?
     
     feature_text = features.any? ? " Opções com #{features.join(', ')}." : ""
     
@@ -935,7 +900,7 @@ class HabitationsController < ApplicationController
     keywords << 'apartamento alto padrão' if params[:min_price].to_i > 1_000_000
     
     # Valor reduzido/Oportunidade
-    if @discounted_results_present
+    if opportunity_search?
       keywords << 'valor reduzido' << 'promoção' << 'oportunidade' << 'desconto'
     end
     
@@ -986,8 +951,8 @@ class HabitationsController < ApplicationController
     Tenants::PublicIdentity.new(public_tenant).primary_city.presence || "Brasil"
   end
 
-  def discounted_results_present?
-    @habitations.any? { |habitation| habitation.sale_discount? || habitation.rent_discount? }
+  def opportunity_search?
+    Array(params[:characteristics]).include?("opportunity")
   end
 
 

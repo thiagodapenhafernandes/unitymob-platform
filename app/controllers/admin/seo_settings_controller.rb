@@ -5,7 +5,10 @@ class Admin::SeoSettingsController < Admin::BaseController
 
   def index
     seo_inventory = current_tenant.seo_settings.public_inventory
-    @seo_settings = seo_inventory
+    @query = params[:q].to_s.strip
+    @page_type = params[:page_type].to_s
+    @page_types = seo_inventory.distinct.pluck(:page_type).compact.sort
+    @seo_settings = Seo::InventoryQuery.call(seo_inventory, query: @query, page_type: @page_type)
                     .order(last_accessed_at: :desc, access_count: :desc, page_name: :asc)
                     .paginate(page: params[:page], per_page: 10)
     @auto_inventory_enabled = Seo::PageTracker.enabled?(tenant: current_tenant)

@@ -40,6 +40,13 @@ module Seo
       value.to_s.split(/[?#]/).first.presence || "/"
     end
 
+    def self.property_listing_key(filters)
+      normalized = normalize_hash(filters.to_h.stringify_keys.slice(*TRACKED_PROPERTY_FILTERS))
+      return "imoveis" if normalized.empty?
+
+      "properties_index:#{Digest::SHA1.hexdigest(normalized.to_json)[0, 12]}"
+    end
+
     attr_reader :controller
 
     def initialize(controller)
@@ -86,7 +93,7 @@ module Seo
       normalized = normalized_property_filters
       digest = Digest::SHA1.hexdigest(normalized.to_json)[0, 12]
       page_name = normalized.any? ? "imoveis:#{digest}" : "imoveis"
-      canonical_key = normalized.any? ? "properties_index:#{digest}" : "imoveis"
+      canonical_key = self.class.property_listing_key(normalized)
       noindex = controller.instance_variable_get(:@habitations).try(:total_entries).to_i.zero?
       indexable = !noindex && self.class.indexable_property_filters?(normalized)
 
@@ -209,18 +216,18 @@ module Seo
 
     def normalized_property_filters
       raw = params.to_unsafe_h.slice(*TRACKED_PROPERTY_FILTERS)
-      normalize_hash(raw)
+      self.class.normalize_hash(raw)
     end
 
     def normalized_development_filters
-      normalize_hash(params.to_unsafe_h.slice("q", "city", "cidade", "neighborhood", "bairro", "characteristics"))
+      self.class.normalize_hash(params.to_unsafe_h.slice("q", "city", "cidade", "neighborhood", "bairro", "characteristics"))
     end
 
     def normalized_generic_params
-      normalize_hash(params.to_unsafe_h.except("id", "page", *request.path_parameters.keys.map(&:to_s)).reject { |key, _| key.to_s.match?(IGNORED_PARAMS) })
+      self.class.normalize_hash(params.to_unsafe_h.except("id", "page", *request.path_parameters.keys.map(&:to_s)).reject { |key, _| key.to_s.match?(IGNORED_PARAMS) })
     end
 
-    def normalize_hash(hash)
+    def self.normalize_hash(hash)
       hash.each_with_object({}) do |(key, value), result|
         next if key.to_s.match?(IGNORED_PARAMS)
 
@@ -231,7 +238,7 @@ module Seo
       end.sort.to_h
     end
 
-    def normalize_value(value)
+    def self.normalize_value(value)
       case value
       when Array
         value.flat_map { |item| normalize_value(item) }.reject(&:blank?).map(&:to_s).map(&:strip).sort.uniq
