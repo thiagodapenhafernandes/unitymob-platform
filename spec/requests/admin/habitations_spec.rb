@@ -4163,30 +4163,32 @@ RSpec.describe "Admin::Habitations", type: :request do
     expect(response.body).to include("Assinatura do cliente interessado")
   end
 
-  it "gera ficha de visita única respeitando filtros e ignorando seleção em massa" do
-    selected_habitation = create(
-      :habitation,
-      codigo: "VISIT-SELECTED-#{SecureRandom.hex(4)}",
-      categoria: "Apartamento",
-      titulo_anuncio: "Imóvel selecionado fora do filtro"
-    )
-    filtered_habitation = create(
-      :habitation,
-      codigo: "VISIT-FILTER-#{SecureRandom.hex(4)}",
-      categoria: "Apartamento",
-      titulo_anuncio: "Imóvel filtrado para ficha"
-    )
+  it "gera uma página por imóvel selecionado sem incluir os demais" do
+    selected = create_list(:habitation, 3, tenant: admin.tenant)
+    unselected = create(:habitation, tenant: admin.tenant)
+    foreign = create(:habitation, tenant: Tenant.create!(name: "Outra conta ficha de visita", slug: "other-visit-sheet"))
 
-    get print_admin_habitations_path(
-      report_type: "visit_sheet",
-      selected_ids: selected_habitation.id.to_s,
-      codigo: filtered_habitation.codigo,
-      full_print: "1"
-    )
+    get print_admin_habitations_path(report_type: "visit_sheet", selected_ids: selected.map(&:id) + [foreign.id], full_print: "1")
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include(filtered_habitation.codigo)
-    expect(response.body).not_to include(selected_habitation.codigo)
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.css(".visit-sheet").size).to eq(3)
+    expect(doc.css(".visit-sheet__reference strong").map(&:text)).to match_array(selected.map(&:codigo))
+    expect(response.body).not_to include(unselected.codigo, foreign.codigo)
+    expect(doc.css(".visit-sheet__company").map(&:text).join).to include("Página 1 / 3", "Página 2 / 3", "Página 3 / 3")
+  end
+
+  it "gera ficha de visita vazia sem seleção mesmo com imóveis filtrados" do
+    habitation = create(:habitation, tenant: admin.tenant)
+
+    get print_admin_habitations_path(report_type: "visit_sheet", codigo: habitation.codigo)
+
+    expect(response).to have_http_status(:ok)
+    doc = Nokogiri::HTML(response.body)
+    expect(doc.css(".visit-sheet").size).to eq(1)
+    expect(doc.at_css(".visit-sheet__reference strong").text).to be_blank
+    expect(doc.at_css(".visit-sheet__description").text).to be_blank
+    expect(response.body).not_to include(habitation.codigo)
   end
 
   %w[capture_sheet_commercial capture_sheet_residential capture_sheet_land].each do |report_type|
@@ -4217,6 +4219,32 @@ RSpec.describe "Admin::Habitations", type: :request do
       expect(header.at_css(".capture-sheet__company strong").text).not_to eq("Conexão BC")
       captador = header.css(".capture-sheet__field").find { |field| field.text.include?("Nome Captador:") }
       expect(captador.at_css(".capture-sheet__value").text).to be_blank
+    end
+  end
+
+  it "compartilha a identidade da captação com visita, fotos, cliente e vitrine por conta" do
+    create(:habitation, tenant: admin.tenant)
+    setting = LayoutSetting.instance(tenant: admin.tenant)
+    setting.logo.attach(io: File.open(Rails.root.join("app/assets/images/brands/conexao-bc.png")), filename: "marca-configurada.png", content_type: "image/png")
+    profile = PublicSiteProfile.current(tenant: admin.tenant)
+    profile.legal_name = "Imobiliária da conta"
+    expect(profile.save).to be(true)
+
+    [false, true].each do |conexao|
+      admin.tenant.tenant_domains.create!(hostname: "app.conexaobc.com") if conexao
+      %w[visit_sheet photos_sheet client_sheet_commercial client_sheet_residential client_sheet_land vitrine_sheet].each do |report_type|
+        get print_admin_habitations_path(report_type: report_type, full_print: "1")
+
+        expect(response).to have_http_status(:ok)
+        document = Nokogiri::HTML(response.body)
+        header = document.at_css(".visit-sheet__header, .report-header")
+        expect(header.text).to include(conexao ? "Conexão BC" : "Imobiliária da conta")
+        expect(header.at_css(".capture-sheet__brand img")["src"]).to include(conexao ? "conexao-bc" : "marca-configurada.png")
+        expect(header.at_css(".visit-sheet__brand-plate")).to be_nil
+        expect(header.at_css(".visit-sheet__brand")).to be_nil
+        expect(header.at_css(".capture-sheet__brand img")["class"]).to include("capture-sheet__supplied-logo") if conexao
+        expect(response.body).to match(/\.capture-sheet__brand\s*\{[^}]*background: #fff;/m)
+      end
     end
   end
 

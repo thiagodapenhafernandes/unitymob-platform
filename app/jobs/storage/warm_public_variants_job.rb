@@ -7,38 +7,18 @@ module Storage
   class WarmPublicVariantsJob < ApplicationJob
     queue_as :media
 
-    # Sets que renderizam acima da dobra (cards + hero). Detalhe/logo
-    # aquecem no primeiro acesso (1 foto por vez, custo irrelevante).
+    # Os presets da galeria são compartilhados com o publicador.
     SETS = [
       *Storage::PublicImageVariants::CARD,
       { resize_to_limit: [1920, 1080], format: :webp },
       { resize_to_limit: [1440, 810], format: :webp },
       { resize_to_limit: [900, 1600], format: :webp },
-      { resize_to_limit: [1200, 900], format: :webp },
-      { resize_to_limit: [800, 600], format: :webp },
-      { resize_to_limit: [480, 360], format: :webp },
-      { resize_to_fill: [720, 520], format: :webp },
+      *Storage::PublicImageVariants::GALLERY,
       { resize_to_limit: [1440, 360] },
       { resize_to_limit: [768, 845] },
       { resize_to_limit: [640, 1138], format: :webp },
       { resize_to_fill: [720, 860], format: :webp },
-      { resize_to_fill: [560, 640], format: :webp },
-      # Miniaturas de galeria com aspect_ratio 720/520 (imóvel e empreendimento):
-      # o helper calcula a altura por largura e faltavam justamente essas duas
-      # combinações — cada foto nova pagava o processamento na hora (visto no
-      # log de produção: pedidos de 1.5-3s no redirect do ActiveStorage).
-      { resize_to_fill: [360, 260], format: :webp },
-      { resize_to_fill: [520, 376], format: :webp },
-      # Miniatura do "empreendimento deste imóvel" embutida na página do
-      # imóvel (mesmo motivo: pedido comum, fora do set aquecido).
-      { resize_to_fill: [640, 480], format: :webp },
-      { resize_to_limit: [1920, 1440], format: :webp },
-      # Hero do empreendimento (aspect 16:9, breakpoints do srcset responsivo).
-      { resize_to_limit: [640, 360], format: :webp },
-      { resize_to_limit: [960, 540], format: :webp },
-      { resize_to_limit: [1400, 788], format: :webp },
-      # Miniatura de galeria do empreendimento no tema luxury.
-      { resize_to_limit: [520, 400], format: :webp }
+      { resize_to_fill: [560, 640], format: :webp }
     ].freeze
 
     MAX_BLOBS = 300
@@ -59,7 +39,7 @@ module Storage
           break if enqueued >= MAX_ENQUEUE_PER_RUN
 
           variant = blob.variant(**transformations)
-          next if variant_processed?(variant)
+          next if variant_processed?(variant) && !publication_pending?(variant, transformations)
           next unless sweep_claim(blob.id, transformations)
 
           Storage::TransformVariantJob.perform_later(blob, transformations)
@@ -92,6 +72,18 @@ module Storage
 
     def variant_processed?(variant)
       variant.respond_to?(:processed?, true) && variant.send(:processed?)
+    end
+
+    def publication_pending?(variant, transformations)
+      return false unless Storage::PublicImageVariants.publishable?(transformations)
+      return false if variant.image.blob.metadata["public_web_image"]
+
+      @publication_tenants ||= {}
+      tenant = @publication_tenants.fetch(variant.blob.id) do
+        attachment = variant.blob.attachments.find { |item| item.record_type == "Habitation" && item.name == "photos" && item.record.present? }
+        @publication_tenants[variant.blob.id] = attachment&.record&.tenant
+      end
+      tenant.present? && Storage::PublicPropertyPhoto.public_photos_enabled?(tenant: tenant)
     end
 
     def sweep_claim(blob_id, transformations)

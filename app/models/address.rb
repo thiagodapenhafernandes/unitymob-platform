@@ -80,7 +80,7 @@ class Address < ApplicationRecord
 
   def habitation_location_cache_relevant?
     addressable_type == "Habitation" &&
-      (previous_changes.key?("cidade") || previous_changes.key?("bairro") || previous_changes.key?("addressable_id"))
+      (destroyed? || previous_changes.keys.intersect?(%w[cidade bairro bairro_comercial addressable_id addressable_type]))
   end
 
   def clear_habitation_public_filter_cache
@@ -88,6 +88,7 @@ class Address < ApplicationRecord
     return if tenant_id.blank?
 
     Habitation.clear_public_filter_cache_for_tenant(tenant_id)
+    PublicSite::PageVersion.bump(tenant_id)
   end
 
   def normalize_list_value(value)

@@ -558,14 +558,11 @@ class HabitationsController < ApplicationController
     if neighborhood.present? && city.present?
       excluded_ids = [@habitation.id, *Array(@related_properties).map(&:id)]
       price_column = @habitation.valor_venda_cents.to_i.positive? ? :valor_venda_cents : :valor_locacao_cents
-      @neighborhood_properties = public_habitation_scope
-        .public_property_listable
-        .by_public_locations(["#{neighborhood} - #{city}"])
-        .where(price_column => 1..)
-        .where.not(id: excluded_ids)
+      @neighborhood_properties = PublicSite::NeighborhoodProperties.new(
+        tenant: public_tenant, city: city, neighborhood: neighborhood,
+        price_column: price_column, excluded_ids: excluded_ids
+      ).call
         .includes(:address, { constructor: { logo_attachment: :blob } }, { empreendimento: { constructor: { logo_attachment: :blob } } })
-        .newest_first
-        .limit(6)
         .to_a
       PublicSite::CardPhotoPreloader.new(@neighborhood_properties, limit: 3).call
     end

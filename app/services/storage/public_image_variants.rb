@@ -11,6 +11,14 @@ module Storage
     BANNER = [[1440, 360], [768, 845]].map do |size|
       { resize_to_limit: size, format: :webp, quality: 82, strip: true }
     end.freeze
+    # Reutiliza os tamanhos existentes: nenhuma cópia nova só para trocar a URL.
+    GALLERY = (
+      [[480, 360], [800, 600], [1200, 900], [1920, 1440], [640, 360], [960, 540], [1400, 788], [520, 400]].map do |size|
+        { resize_to_limit: size, format: :webp }
+      end + [[360, 260], [520, 376], [720, 520], [560, 420], [640, 480]].map do |size|
+        { resize_to_fill: size, format: :webp }
+      end
+    ).freeze
     BUILDER = { resize_to_limit: [900, 900], format: :webp, quality: 82, strip: true }.freeze
     BUILDER_CONTENT = BUILDER.merge(resize_to_limit: [1600, 1600]).freeze
     BUILDER_COVER = BUILDER.merge(resize_to_limit: [1920, 1000]).freeze
@@ -31,11 +39,11 @@ module Storage
     end
 
     def self.publish(blob, transformations)
-      return unless (HERO + CARD + BANNER + [BUILDER, BUILDER_CONTENT, BUILDER_COVER, BUILDER_MOBILE]).include?(transformations.deep_symbolize_keys)
+      return unless publishable?(transformations)
       attachment = blob.attachments.detect do |item|
-        next false unless ATTACHMENTS.fetch(item.record_type, []).include?(item.name)
+        next false unless public_attachment_type?(item)
 
-        item.record.present?
+        item.record.present? && gallery_attachment_allowed?(item, transformations)
       end
       return unless attachment
 
@@ -59,6 +67,22 @@ module Storage
       if Rails.cache.write("public_image_page_refresh/v1/tenant/#{tenant.id}", true, expires_in: 30.seconds, unless_exist: true)
         PublicSite::PageVersion.bump(tenant.id)
       end
+    end
+
+    def self.publishable?(transformations)
+      (HERO + CARD + BANNER + GALLERY + [BUILDER, BUILDER_CONTENT, BUILDER_COVER, BUILDER_MOBILE]).include?(transformations.deep_symbolize_keys)
+    end
+
+    def self.public_attachment_type?(attachment)
+      ATTACHMENTS.fetch(attachment.record_type, []).include?(attachment.name)
+    end
+
+    def self.gallery_attachment_allowed?(attachment, transformations)
+      return true unless GALLERY.include?(transformations.deep_symbolize_keys)
+      return false unless attachment.record_type == "Habitation" && attachment.name == "photos"
+
+      property = attachment.record
+      property.present? && property.publicly_viewable? && !Array(property.site_hidden_photo_ids).map(&:to_i).include?(attachment.id)
     end
   end
 end

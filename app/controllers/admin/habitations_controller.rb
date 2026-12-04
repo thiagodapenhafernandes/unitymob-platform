@@ -261,7 +261,7 @@ class Admin::HabitationsController < Admin::BaseController
 
     scope = apply_habitation_catalog_order(filtered_habitations_scope)
       .includes(:admin_user, broker_assignments: :admin_user)
-    ids = single_habitation_sheet_report? ? [] : sanitized_selected_ids
+    ids = capture_sheet_report? ? [] : sanitized_selected_ids
     scope = scope.where(id: ids) if ids.any?
 
     case @report_type
@@ -276,8 +276,8 @@ class Admin::HabitationsController < Admin::BaseController
       scope = scope.where(categoria: Habitation::REGISTRATION_PROFILES.dig("terrenos", :categories))
     end
 
-    if single_habitation_sheet_report?
-      setup_single_habitation_sheet_report(scope)
+    if capture_sheet_report? || (@report_type == "visit_sheet" && ids.empty?)
+      setup_single_habitation_sheet_report
     elsif @report_type == "property_count_by_broker"
       broker_tally = Hash.new(0)
       scope.reorder(nil).find_each do |habitation|
@@ -2811,8 +2811,8 @@ class Admin::HabitationsController < Admin::BaseController
     @report_limited_to_max_pages = raw_total_entries > max_entries
   end
 
-  def setup_single_habitation_sheet_report(scope)
-    habitation = capture_sheet_report? ? Habitation.new(admin_user: current_admin_user) : scope.to_a.last
+  def setup_single_habitation_sheet_report
+    habitation = Habitation.new(admin_user: current_admin_user)
     records = [habitation].compact
 
     @habitations = records
