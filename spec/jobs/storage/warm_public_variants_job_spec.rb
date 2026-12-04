@@ -99,4 +99,34 @@ RSpec.describe Storage::WarmPublicVariantsJob, type: :job do
     expect { described_class.perform_now }
       .not_to have_enqueued_job(Storage::TransformVariantJob)
   end
+
+  it "agenda publicação da galeria antiga e ignora a derivada já publicada" do
+    property = create(:habitation, tenant: tenant)
+    attach_photo(property)
+    blob = property.photos.first.blob
+    options = Storage::PublicImageVariants::GALLERY.first
+    variant_blob = blob.variant(**options).processed.image.blob
+    allow(Storage::PublicPropertyPhoto).to receive(:public_photos_enabled?).with(tenant: tenant).and_return(true)
+
+    expect { described_class.perform_now }
+      .to have_enqueued_job(Storage::TransformVariantJob).with(blob, options)
+
+    Rails.cache.clear
+    variant_blob.update!(metadata: { "public_web_image" => true })
+    expect { described_class.perform_now }
+      .not_to have_enqueued_job(Storage::TransformVariantJob).with(blob, options)
+    expect(described_class::SETS).to include(resize_to_fill: [560, 420], format: :webp)
+  end
+
+  it "não agenda publicação de derivadas prontas quando a conta mantém fotos privadas" do
+    property = create(:habitation, tenant: tenant)
+    attach_photo(property)
+    blob = property.photos.first.blob
+    options = Storage::PublicImageVariants::GALLERY.first
+    blob.variant(**options).processed
+    allow(Storage::PublicPropertyPhoto).to receive(:public_photos_enabled?).with(tenant: tenant).and_return(false)
+
+    expect { described_class.perform_now }
+      .not_to have_enqueued_job(Storage::TransformVariantJob).with(blob, options)
+  end
 end

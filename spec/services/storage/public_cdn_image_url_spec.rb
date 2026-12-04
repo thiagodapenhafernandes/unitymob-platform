@@ -272,7 +272,7 @@ RSpec.describe Storage::PublicCdnImageUrl do
     allow(resolver).to receive(:variant_processed?).with(variant).and_return(true)
     allow(resolver).to receive(:variant_blob_exists?).with(variant).and_return(true)
     allow(Storage::PublicPropertyPhoto).to receive(:public_photos_enabled?).and_return(true)
-    allow(Storage::PublicPropertyPhoto).to receive(:public_url_for_blob).with(variant_blob).and_return("https://cdn.saluteimoveis.com.br/variant.webp")
+    allow(Storage::PublicPropertyPhoto).to receive(:public_url_for_blob).with(variant_blob, tenant: Current.tenant).and_return("https://cdn.saluteimoveis.com.br/variant.webp")
     expect(Storage::TransformVariantJob).not_to receive(:perform_later)
 
     expect(resolver.send(:variant_url_for, blob)).to eq("https://cdn.saluteimoveis.com.br/variant.webp")

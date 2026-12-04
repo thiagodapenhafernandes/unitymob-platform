@@ -1,4 +1,14 @@
 module Admin::HabitationsHelper
+  def habitation_print_identity(layout_setting:, public_site_profile:, brand_name:)
+    tenant = layout_setting&.tenant
+    conexao = tenant && (tenant.slug == "conexao-imobiliaria" || tenant.tenant_domains.exists?(hostname: "app.conexaobc.com"))
+    {
+      name: conexao ? "Conexão BC" : (public_site_profile&.legal_name.presence || brand_name),
+      logo: conexao ? "brands/conexao-bc.png" : (layout_setting.logo if layout_setting&.logo&.attached?),
+      supplied_logo: conexao
+    }
+  end
+
   def admin_habitation_site_link(habitation, class_name: "ax-contextbar__button ax-contextbar__button--primary")
     link_to habitation_path(habitation), class: class_name, target: "_blank", rel: "noopener", data: { turbo: false } do
       safe_join([tag.i(class: "bi bi-box-arrow-up-right", aria: { hidden: true }), tag.span("Ver no site")])

@@ -9,7 +9,8 @@
   </div>
 
   <div class="report-brand">
-    <strong><%= brand_name %></strong>
+    <%= render "admin/shared/ui/print_brand", layout_setting: @layout_setting, public_site_profile: @public_site_profile, brand_name: brand_name %>
+    <strong><%= habitation_print_identity(layout_setting: @layout_setting, public_site_profile: @public_site_profile, brand_name: brand_name)[:name] %></strong>
     <span>Página <%= page_number %><%= total_pages.present? ? " / #{total_pages}" : "" %></span>
   </div>
 </header>

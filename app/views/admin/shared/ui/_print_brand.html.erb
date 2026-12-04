@@ -1,0 +1,8 @@
+<% identity = habitation_print_identity(layout_setting: layout_setting, public_site_profile: public_site_profile, brand_name: brand_name) %>
+<div class="capture-sheet__brand">
+  <% if identity[:logo].present? %>
+    <%= image_tag identity[:logo], alt: identity[:name], class: ("capture-sheet__supplied-logo" if identity[:supplied_logo]) %>
+  <% else %>
+    <span class="capture-sheet__brand-fallback"><%= identity[:name] %></span>
+  <% end %>
+</div>

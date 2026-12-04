@@ -18,7 +18,8 @@ RSpec.describe Storage::PublicImageVariants do
       io: File.open(Rails.root.join("spec/fixtures/files/watermark.png")),
       filename: "original.png", content_type: "image/png"
     )
-    record.public_send(name).blob
+    attachment = record.public_send(name)
+    attachment.respond_to?(:blob) ? attachment.blob : attachment.blobs.last
   end
 
   it "gera WebP na fila de mídia, preserva o PNG e publica apenas a derivada" do
@@ -117,5 +118,36 @@ RSpec.describe Storage::PublicImageVariants do
     allow(Storage::PublicPropertyPhoto).to receive(:publish_blob!).and_return(false)
     described_class.publish(blob, options)
     expect(blob.variant(**options).image.blob.metadata["public_web_image"]).not_to be(true)
+  end
+
+  it "publica a galeria já processada sem recriar a foto e preserva o original" do
+    property = create(:habitation, tenant: tenant)
+    blob = attach_image(property, :photos)
+    options = described_class::GALLERY.first
+    variant_blob = blob.variant(**options).processed.image.blob
+    original = blob.attributes.slice("key", "checksum", "content_type")
+    allow(Storage::PublicPropertyPhoto).to receive(:public_photos_enabled?).with(tenant: tenant).and_return(true)
+    allow(Storage::PublicPropertyPhoto).to receive(:publish_blob!).and_return(true)
+    allow(Storage::PublicPropertyPhoto).to receive(:cache_public_blob!)
+
+    2.times { described_class.publish(blob, options) }
+
+    expect(Storage::PublicPropertyPhoto).to have_received(:publish_blob!).with(variant_blob).once
+    expect(variant_blob.reload.metadata["public_web_image"]).to be(true)
+    expect(blob.reload.attributes.slice("key", "checksum", "content_type")).to eq(original)
+  end
+
+  it "não publica galeria de documento privado, foto oculta ou imóvel indisponível" do
+    property = create(:habitation, tenant: tenant)
+    blob = attach_image(property, :photos)
+    attachment = property.photos.first
+    property.update!(site_hidden_photo_ids: [attachment.id])
+    expect(Storage::PublicPropertyPhoto).not_to receive(:publish_blob!)
+    described_class.publish(blob, described_class::GALLERY.first)
+
+    property.update!(site_hidden_photo_ids: [], exibir_no_site_flag: false)
+    described_class.publish(blob, described_class::GALLERY.first)
+    private_blob = attach_image(setting, :navigation_menu_image)
+    described_class.publish(private_blob, described_class::GALLERY.first)
   end
 end

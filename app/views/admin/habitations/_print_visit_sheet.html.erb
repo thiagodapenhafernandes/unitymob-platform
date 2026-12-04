@@ -1,11 +1,11 @@
 <%
-  company_name = public_site_profile&.legal_name.presence || brand_name
+  company_name = habitation_print_identity(layout_setting: layout_setting, public_site_profile: public_site_profile, brand_name: brand_name)[:name]
   company_address = public_site_profile&.legal_address.to_s.squish
   company_document = public_site_profile&.legal_document.to_s.squish
   company_creci = public_site_profile&.creci.to_s.squish
   location_label = [habitation.public_neighborhood.presence || habitation.bairro, habitation.cidade].compact_blank.join(" - ")
   address_label = habitation.full_address.presence || location_label
-  description_text = habitation.display_description_plain_text.presence || "Sem descrição cadastrada."
+  description_text = habitation.persisted? ? (habitation.display_description_plain_text.presence || "Sem descrição cadastrada.") : ""
   description_text = truncate(description_text, length: 1_150, separator: " ")
   photo_source = habitation.primary_image
   photo_url = photo_source.present? ? public_image_url(photo_source, resize_to_limit: [760, 620], format: :webp).presence : nil
@@ -27,7 +27,7 @@
     ["Locação", habitation.valor_locacao_cents.to_i.positive? ? habitation.valor_locacao_formatted : nil],
     ["Condomínio", habitation.valor_condominio_cents.to_i.positive? ? habitation.valor_condominio_formatted : nil],
     ["IPTU", habitation.valor_iptu_cents.to_i.positive? ? habitation.valor_iptu_formatted : nil]
-  ].select { |(_label, value)| value.present? }
+  ].select { |(_label, value)| habitation.persisted? && value.present? }
 %>
 
 <article class="visit-sheet">
@@ -40,16 +40,7 @@
       </div>
     </div>
 
-    <div class="visit-sheet__brand">
-      <svg class="visit-sheet__brand-plate" viewBox="0 0 120 62" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <rect width="120" height="62" rx="12" ry="12" style="fill: <%= @print_brand_badge_color %>;"></rect>
-      </svg>
-      <% if layout_setting&.logo&.attached? %>
-        <%= image_tag layout_setting.logo, alt: brand_name %>
-      <% else %>
-        <span class="visit-sheet__brand-fallback"><%= brand_name %></span>
-      <% end %>
-    </div>
+    <%= render "admin/shared/ui/print_brand", layout_setting: layout_setting, public_site_profile: public_site_profile, brand_name: brand_name %>
 
     <div class="visit-sheet__company">
       <strong><%= company_name %></strong>
@@ -62,7 +53,7 @@
   </header>
 
   <div class="visit-sheet__location">
-    <%= address_label.presence || habitation.display_title %>
+    <%= address_label.presence || (habitation.persisted? ? habitation.display_title : "Endereço: ____________________________________________________") %>
   </div>
 
   <div class="visit-sheet__body">
@@ -71,7 +62,7 @@
         <% if photo_url.present? %>
           <%= image_tag photo_url, alt: habitation.display_title %>
         <% else %>
-          <span class="visit-sheet__empty-photo">Sem foto principal</span>
+          <span class="visit-sheet__empty-photo"><%= habitation.persisted? ? "Sem foto principal" : "Foto do imóvel" %></span>
         <% end %>
       </div>
 

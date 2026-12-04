@@ -148,7 +148,7 @@ module Storage
       return if attachment.blank?
 
       blob = attachment.blob
-      variant_url_for(blob) ||
+      variant_url_for(blob, tenant: Storage::PublicPropertyPhoto.attachment_tenant(attachment), attachment: attachment) ||
         Storage::PublicPropertyPhoto.public_url_for_attachment(attachment) ||
         active_storage_path_for_blob(blob)
     rescue StandardError
@@ -183,16 +183,23 @@ module Storage
     # do variant). Variants ainda não processados são enfileirados
     # (Storage::TransformVariantJob) e a URL original do CDN segue sendo servida
     # até o processamento concluir — nunca processa imagem no request.
-    def variant_url_for(blob)
+    def variant_url_for(blob, tenant: Current.tenant, attachment: nil)
       return if blob.blank?
       return unless variant_requested?
       return unless blob.respond_to?(:variable?) && blob.variable?
       variant = blob.variant(**variant_transformations)
       if variant_processed?(variant) && variant_blob_exists?(variant)
         variant_blob = variant.image.blob
-        if variant_blob.metadata["public_web_image"] && Storage::PublicPropertyPhoto.public_photos_enabled?
-          url = Storage::PublicPropertyPhoto.public_url_for_blob(variant_blob)
+        if variant_blob.metadata["public_web_image"] && Storage::PublicPropertyPhoto.public_photos_enabled?(tenant: tenant)
+          url = Storage::PublicPropertyPhoto.public_url_for_blob(variant_blob, tenant: tenant)
           return url if url.present?
+        end
+        # Derivadas antigas já existem, mas ainda precisam de publicação na fila.
+        if !variant_blob.metadata["public_web_image"] && attachment &&
+            Storage::PublicImageVariants.publishable?(variant_transformations) &&
+            Storage::PublicImageVariants.public_attachment_type?(attachment) &&
+            Storage::PublicPropertyPhoto.public_photos_enabled?(tenant: tenant)
+          enqueue_variant_processing(blob)
         end
         return representation_path(variant)
       end

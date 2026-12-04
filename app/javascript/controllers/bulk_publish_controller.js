@@ -59,6 +59,15 @@ export default class extends Controller {
     this.updateToolbar()
   }
 
+  prepareVisitSheet(event) {
+    const link = event.currentTarget
+    const url = new URL(link.href)
+    url.searchParams.delete("selected_ids[]")
+    url.searchParams.delete("selected_ids")
+    this.selectedVisibleIds().forEach((id) => url.searchParams.append("selected_ids[]", id))
+    link.href = url.toString()
+  }
+
   selectedVisibleIds() {
     return this.itemTargets.filter((el) => el.checked).map((el) => el.dataset.id)
   }

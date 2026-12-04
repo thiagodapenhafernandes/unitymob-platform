@@ -312,7 +312,7 @@
                             class: "habitations-command-menu__item",
                             target: "_blank",
                             rel: "noopener",
-                            data: { turbo: false } do %>
+                            data: { turbo: false, action: ("click->bulk-publish#prepareVisitSheet" if report_key == "visit_sheet" && bulk_actions_allowed) } do %>
                     <span class="habitations-command-menu__item-icon"><i class="bi <%= report_key == 'visit_sheet' ? 'bi-clipboard2-check' : 'bi-file-earmark-text' %>"></i></span>
                     <span class="habitations-command-menu__item-label"><%= report_label %></span>
                     <span class="habitations-command-menu__item-status"><i class="bi bi-arrow-up-right-square"></i></span>
