@@ -462,36 +462,39 @@ module Habitation::SearchScopes
       end
     }
     
-    # Características específicas comuns
-    # Frente Mar = Avenida beira-mar (primeira linha)
-    scope :frente_mar, lambda {
-      where(
-        "frente_mar_avenida_atlantica_flag = true OR " \
-        "vista_frente_mar_flag = true OR " \
-        "unaccent(descricao_web) ILIKE unaccent('%frente%mar%')"
-      )
+    # Características de localização precisam ser explícitas, sem inferir pela descrição.
+    scope :with_exact_location_characteristic, ->(labels) {
+      where(<<~SQL.squish, labels)
+        EXISTS (
+          SELECT 1 FROM (
+            #{CHARACTERISTIC_VALUES_SQL}
+            UNION ALL
+            SELECT key AS value FROM jsonb_each_text(
+              CASE WHEN jsonb_typeof(habitations.caracteristicas) = 'object'
+              THEN habitations.caracteristicas ELSE '{}'::jsonb END
+            ) WHERE lower(value) IN ('true', '1', 'sim')
+            UNION ALL
+            SELECT unnest((#{UNIQUE_FEATURES_ARRAY_SQL})) AS value
+          ) AS location_features
+          WHERE regexp_replace(lower(unaccent(value)), '[^a-z0-9]', '', 'g') IN (?)
+        )
+      SQL
     }
-    
+
+    # Frente Mar = primeira linha; vista para o mar não comprova essa localização.
+    scope :frente_mar, -> {
+      where("frente_mar_avenida_atlantica_flag = true")
+        .or(with_exact_location_characteristic(%w[frentemar frenteaomar frenteparaomar frentemaravenidaatlantica]))
+    }
+
     # Vista Mar = Vista para o mar (qualquer posição)
     scope :vista_mar, lambda {
       where("caracteristicas ? 'vista_mar' OR vista_mar_flag = true")
     }
 
-    # Quadra Mar
-    scope :quadra_mar, lambda {
-      where(
-        "quadra_mar_flag = true OR " \
-        "unaccent(COALESCE(searchable_features, '')) ILIKE unaccent('%quadra%mar%') OR " \
-        "(jsonb_typeof(caracteristicas) = 'array' AND EXISTS (" \
-        "SELECT 1 FROM jsonb_array_elements_text(caracteristicas) value " \
-        "WHERE unaccent(value) ILIKE unaccent('%quadra%mar%')" \
-        ")) OR " \
-        "(jsonb_typeof(caracteristicas) = 'object' AND (" \
-        "caracteristicas ? 'quadra_mar' OR caracteristicas ? 'quadramar' OR caracteristicas ? 'Quadra mar' OR " \
-        "EXISTS (SELECT 1 FROM jsonb_each_text(caracteristicas) kv " \
-        "WHERE unaccent(kv.key) ILIKE unaccent('%quadra%mar%') OR unaccent(kv.value) ILIKE unaccent('%quadra%mar%'))" \
-        "))"
-      )
+    scope :quadra_mar, -> {
+      where("quadra_mar_flag = true")
+        .or(with_exact_location_characteristic(%w[quadramar quadradomar]))
     }
 
     # Sacada
