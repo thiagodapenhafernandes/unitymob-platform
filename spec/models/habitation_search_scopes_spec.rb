@@ -1,6 +1,36 @@
 require "rails_helper"
 
 RSpec.describe Habitation::SearchScopes, type: :model do
+  describe "localização em relação ao mar" do
+    { "frente_mar" => :frente_mar_avenida_atlantica_flag, "quadra_mar" => :quadra_mar_flag }.each do |filter, flag|
+      it "filtra #{filter} por marcações explícitas, preservando a conta" do
+        tenant = Tenant.default
+        label = filter.tr('_', ' ').titleize
+        flagged = create(:habitation, tenant:, flag => true)
+        listed = create(:habitation, tenant:)
+        listed.update_columns(caracteristicas: [label])
+        mapped = create(:habitation, tenant:)
+        mapped.update_columns(caracteristicas: { filter => true })
+        named = create(:habitation, tenant:)
+        named.update_columns(caracteristicas: { "localizacao" => label })
+        unique = create(:habitation, tenant:)
+        unique.update_columns(caracteristica_unica: [label])
+        false_flag = create(:habitation, tenant:)
+        false_flag.update_columns(caracteristicas: { filter => false })
+        nearby = create(:habitation, tenant:, vista_frente_mar_flag: true,
+          descricao_web: "Próximo a imóveis frente mar, a duas quadras do mar",
+          searchable_features: "Vista mar, duas quadras do mar")
+        nearby.update_columns(caracteristicas: ["Vista frente mar", "Duas quadras do mar"])
+        foreign = create(:habitation, tenant: Tenant.create!(name: "Outra conta", slug: "outra-conta-#{SecureRandom.hex(4)}"), flag => true)
+
+        result = tenant.habitations.public_property_search(characteristics: [filter])
+
+        expect(result).to contain_exactly(flagged, listed, mapped, named, unique)
+        expect(result).not_to include(false_flag, nearby, foreign)
+      end
+    end
+  end
+
   describe "busca por diária" do
     it "usa o preço de locação nos limites, no valor aproximado e na ordenação" do
       tenant = Tenant.default

@@ -1504,6 +1504,24 @@ RSpec.describe "Habitation details", type: :request do
       expect(codes).not_to include("9102", "9103")
     end
 
+    it "aplica quadra mar e frente mar na URL compartilhada e na query string" do
+      front = create(:habitation, frente_mar_avenida_atlantica_flag: true)
+      block = create(:habitation, quadra_mar_flag: true)
+      create(:habitation, vista_frente_mar_flag: true,
+        descricao_web: "Próximo a imóveis frente mar, duas quadras do mar",
+        searchable_features: "Duas quadras do mar")
+
+      { "frente-mar" => front, "quadra-mar" => block }.each do |slug, matching|
+        get "/imoveis/venda/balneario-camboriu/#{slug}", params: { sort: "price_asc", format: :json }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.map { |item| item.fetch("codigo") }).to eq([matching.codigo])
+
+        get habitations_path, params: { characteristics: [slug.tr('-', '_')], format: :json }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.map { |item| item.fetch("codigo") }).to eq([matching.codigo])
+      end
+    end
+
     it "accepts friendly public search urls while keeping the query-string listing compatible" do
       matching = create(
         :habitation,
