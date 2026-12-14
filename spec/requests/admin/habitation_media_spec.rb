@@ -61,6 +61,40 @@ RSpec.describe "Admin::HabitationMedia", type: :request do
     expect(response.body).to include(download_admin_habitation_media_path(habitation))
   end
 
+  it "usa o cabeçalho compacto de detalhe e o campo compartilhado de Shorts" do
+    habitation = create_media_habitation
+    get admin_habitation_media_path(habitation)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("ax-mobile-detail-header", "Mídia do imóvel", "habitation_short_video_url")
+  end
+
+  it "salva e limpa Shorts sem substituir vídeos completos ou tour" do
+    habitation = create_media_habitation(videos: ["https://youtu.be/dQw4w9WgXcQ"], tour_virtual: "https://tour.example.com")
+    patch admin_habitation_media_path(habitation, format: :json), params: { habitation: { short_video_url: "https://www.youtube.com/shorts/_2SaTVBZn0o" } }
+    expect(response).to have_http_status(:ok)
+    expect(habitation.reload.short_video_url).to include("/shorts/")
+    expect(habitation.videos).to eq(["https://youtu.be/dQw4w9WgXcQ"])
+    expect(habitation.tour_virtual).to eq("https://tour.example.com")
+    patch admin_habitation_media_path(habitation, format: :json), params: { habitation: { short_video_url: "" } }
+    expect(response).to have_http_status(:ok)
+    expect(habitation.reload.short_video_url).to be_nil
+  end
+
+  it "retorna erro de validação sem salvar um Shorts inválido" do
+    habitation = create_media_habitation
+    patch admin_habitation_media_path(habitation, format: :json), params: { habitation: { short_video_url: "javascript:alert(1)" } }
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(habitation.reload.short_video_url).to be_nil
+  end
+
+  it "não altera Shorts de outra conta" do
+    other = Tenant.create!(name: "Outra mídia", slug: "media-other-#{SecureRandom.hex(5)}")
+    habitation = create_media_habitation(tenant: other)
+    patch admin_habitation_media_path(habitation, format: :json), params: { habitation: { short_video_url: "https://cdn.example.com/reel.mp4" } }
+    expect(response).to have_http_status(:not_found)
+    expect(habitation.reload.short_video_url).to be_nil
+  end
+
   it "baixa fotos selecionadas em um arquivo zip" do
     habitation = create_media_habitation
     habitation.photos.attach(io: StringIO.new("foto um"), filename: "um.jpg", content_type: "image/jpeg")
@@ -463,6 +497,16 @@ RSpec.describe "Admin::HabitationMedia", type: :request do
     # atualiza. Garante as permissões padrão de Corretor (imoveis view/media,
     # escopo own) para o corretor conseguir acessar o catálogo/mídia.
     before { admin.profile.update!(permissions: Profile.default_permissions_for("Corretor")) }
+
+    it "mantém o Shorts bloqueado quando a permissão de vídeos está travada" do
+      permissions = admin.profile.permissions.deep_dup
+      permissions["imoveis"]["locked_fields"] = ["videos"]
+      admin.profile.update!(permissions: permissions)
+      habitation = create_media_habitation
+      patch admin_habitation_media_path(habitation, format: :json), params: { habitation: { short_video_url: "https://cdn.example.com/reel.mp4" } }
+      expect(response).to have_http_status(:ok)
+      expect(habitation.reload.short_video_url).to be_nil
+    end
 
     it "exibe Mídia e uploads no menu do catálogo para imóveis visíveis" do
       habitation = create_media_habitation(codigo: "99999002")

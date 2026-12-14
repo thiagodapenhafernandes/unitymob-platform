@@ -1101,3 +1101,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* O organizador de mídia rola como página; o editor de abas mantém sua própria rolagem. */
+body.ax-habitation-editor-workspace .habitation-media-page-body { padding: 8px; }

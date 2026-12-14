@@ -612,7 +612,7 @@ class Admin::HabitationMediaController < Admin::BaseController
       :remove_picture_indices,
       :tour_virtual,
       :podcast_url,
-      :portal_reel,
+      :portal_reel, :short_video_url,
       videos: [],
       photos: []
     )

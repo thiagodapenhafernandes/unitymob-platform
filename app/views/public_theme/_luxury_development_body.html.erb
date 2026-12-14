@@ -39,6 +39,7 @@
 </div>
 <div class="sl-container sl-development__layout">
   <div class="sl-development__main">
+  <%= render "public_theme/components/property_videos", habitation: dev, variant: "salute-luxury" %>
     <% if local_assigns[:development_summary].present? %>
       <%= render "public_theme/components/development_about",
             variant: "salute-luxury", title: development_name,

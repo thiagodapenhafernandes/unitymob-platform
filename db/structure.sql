@@ -3127,6 +3127,7 @@ CREATE TABLE public.habitations (
     lateral_1_terreno_m numeric(14,2),
     lateral_2_terreno_m numeric(14,2),
     docas_qtd integer,
+    short_video_url character varying,
     CONSTRAINT habitations_altura_armazenagem_m_positive CHECK (((altura_armazenagem_m IS NULL) OR (altura_armazenagem_m > (0)::numeric))),
     CONSTRAINT habitations_area_armazenagem_m2_positive CHECK (((area_armazenagem_m2 IS NULL) OR (area_armazenagem_m2 > (0)::numeric))),
     CONSTRAINT habitations_capacidade_eletrica_kva_positive CHECK (((capacidade_eletrica_kva IS NULL) OR (capacidade_eletrica_kva > (0)::numeric))),
@@ -22528,6 +22529,7 @@ ALTER TABLE ONLY public.whatsapp_attendances
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261214120000'),
 ('20261203150000'),
 ('20261126170000'),
 ('20261126160000'),

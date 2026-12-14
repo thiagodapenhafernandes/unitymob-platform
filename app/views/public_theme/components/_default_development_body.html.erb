@@ -428,6 +428,7 @@
         <% end %>
 
         <!-- About Section -->
+  <%= render "public_theme/components/property_videos", habitation: @habitation, variant: "default" %>
         <% description_content = @habitation.display_description %>
         <% if description_content.present? %>
           <section class="public-theme-development-about public-theme-development-about--default public-development-show__section public-development-show__about bg-white rounded-xl shadow-sm p-8 border border-blue-100">

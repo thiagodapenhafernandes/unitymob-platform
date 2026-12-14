@@ -69,6 +69,7 @@ escalonar animação de itens de lista.
 | Listagem de empreendimentos | `empreendimentos/index` | `public-theme-developments--<variante>` | Filtros próprios; esconde o filtro global |
 | Simulador de financiamento | `components/_financing_simulator` | `public-theme-financing-simulator--<variante>` (+ `--property` no imóvel) | Recurso por conta (Perfil público). `/simulador` e bloco no imóvel à venda; SAC e Price no navegador (controller `financing-simulator`); taxa do Banco Central (`Financing::CentralBankRate`, séries 20774/20773/20772) ou própria; botão abre a captura de lead com os valores |
 | Página do imóvel | `components/_property_gallery`, `_info`, `_contact_box`, `_map`, `_amenities`, `_development`, `_city_links` | `public-theme-property-*--<variante>`, `public-theme-city-links--<variante>` | Nome do empreendimento só com opção da conta ligada |
+| Vídeos do cadastro | `components/_property_videos` | `public-theme-property-videos--<variante>` | Shorts no imóvel; Shorts e vídeos completos no empreendimento. Player responsivo com controles, sem autoplay no detalhe. |
 | Empreendimento | `components/_development_*` | `public-theme-development-*--<variante>` | |
 | FAQ do empreendimento | `components/_development_faq` | `public-theme-development-faq--<variante>` | Perguntas e respostas visíveis iguais ao JSON-LD, nos dois layouts. Variante padrão em `_public_theme_development_content.scss`; luxury na folha do tema. |
 | Rodapé | `components/_site_footer` / `layouts/_footer` | `public-theme-site-footer--<variante>` | |
@@ -167,3 +168,19 @@ no filtro detalhado de todos os temas. A busca `transaction_type=diaria` usa a
 regra de locação diária (status Diária ou Aluguel com modalidade locacao_diaria),
 o preço de locação e as URLs `/imoveis/diaria/...`. A chave controla a oferta da
 opção nos filtros; não retira imóveis diários do catálogo público existente.
+
+### Shorts e vitrine da Home
+
+- `habitations.short_video_url` guarda o link vertical separado dos vídeos completos,
+  do tour virtual e do arquivo `portal_reel` destinado ao Grupo ZAP.
+- A permissão existente `videos` também governa o Shorts. Nenhuma configuração de
+  perfil, conta, tema ou seção é regravada para ativar o campo.
+- Sem imóveis escolhidos, uma seção de vídeos busca automaticamente imóveis
+  publicáveis com Shorts, respeitando os filtros, a ordem e os limites do Showcase.
+  Links antigos do YouTube em `/shorts/` são reconhecidos sem backfill.
+- Imóveis escolhidos e vídeos manuais existentes continuam na curadoria. O Shorts
+  tem preferência; o vídeo completo é fallback para imóveis escolhidos sem Shorts.
+- O botão “Ver imóvel” usa a URL do cadastro. Vídeos manuais sem vínculo com imóvel
+  não exibem esse botão. O carrossel tem setas, arraste por mouse e rolagem nativa.
+- Empreendimentos usam o mesmo organizador de mídia, mas não entram na vitrine
+  automática de imóveis. Seus vídeos aparecem na página do empreendimento.

@@ -49,6 +49,7 @@
         development: local_assigns[:development],
         variant: local_assigns.fetch(:variant, "default") %>
 
+  <%= render "public_theme/components/property_videos", habitation: habitation, variant: local_assigns.fetch(:variant, "default") %>
   <h2>Descrição</h2>
   <% description_id = dom_id(habitation, :public_description) %>
   <div class="public-collapsible-text public-theme-property-info__description sl-detail__description"

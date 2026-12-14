@@ -246,14 +246,20 @@
   <div class="ax-form-section__body">
     <% videos = Array(f.object.videos).compact_blank %>
     <% links_content = capture do %>
+      <%= ax_field_group(title: "Shorts no site") do %>
+        <%= ax_text_field(form: f, method: :short_video_url, label: "Vídeo curto vertical (Shorts)", type: :url,
+              placeholder: "https://www.youtube.com/shorts/...",
+              disabled: !can_edit_media || media_policy.field_locked?("videos"),
+              hint: "Cole o link do vídeo vertical: YouTube, Instagram, Vimeo ou arquivo MP4, MOV ou WebM. Ele aparece na página deste cadastro e entra automaticamente na vitrine de vídeos da Home quando o imóvel estiver publicado. Título, preço e localização vêm do cadastro; seleções manuais da Home são mantidas.") %>
+      <% end %>
       <div class="ax-media-link-pair">
         <%= ax_standalone_field(
               name: "habitation[videos][]",
               id: "habitation_video_primary",
-              label: "Vídeo (YouTube, Vimeo ou MP4)",
+              label: "Vídeo completo (horizontal)",
               value: videos.first,
               placeholder: "https://...",
-              hint: "Esse link aparece na seção de vídeos da Home do site público. Para YouTube, também aceita só o ID do vídeo (ex.: 6dqN_qEWp1Q)."
+              hint: "Mantém o vídeo completo separado do Shorts. Aceita YouTube, Vimeo ou MP4 e o ID do YouTube (ex.: 6dqN_qEWp1Q)."
             ) %>
         <%= ax_text_field(form: f, method: :tour_virtual, label: "Link Tour Virtual (360)", placeholder: "https://...") %>
       </div>

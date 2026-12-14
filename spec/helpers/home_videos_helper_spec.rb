@@ -54,6 +54,13 @@ RSpec.describe HomeVideosHelper, type: :helper do
     end
   end
 
+  it "prioriza o Shorts e mantém o vídeo completo como fallback para curadoria legada" do
+    property = Habitation.new(videos: ["https://youtu.be/dQw4w9WgXcQ"], short_video_url: "https://cdn.example.com/short.mp4")
+    expect(helper.home_property_video_payload(property)[:direct_url]).to eq(property.short_video_url)
+    property.short_video_url = nil
+    expect(helper.home_property_video_payload(property)[:provider]).to eq("youtube")
+  end
+
   describe "#home_video_price_label" do
     it "formata venda e locação com um espaço só depois do R$" do
       expect(helper.home_video_price_label(Habitation.new(valor_venda_cents: 1_950_000_000))).to eq("R$ 19.500.000")

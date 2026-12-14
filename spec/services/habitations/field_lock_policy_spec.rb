@@ -14,6 +14,14 @@ RSpec.describe Habitations::FieldLockPolicy do
     end
   end
 
+  it "Shorts herda a permissão de vídeos sem ampliar perfis bloqueados" do
+    blocked = described_class.for(user_with(profile_with("view" => true, "locked_fields" => ["videos"])))
+    allowed = described_class.for(user_with(profile_with("view" => true, "locked_fields" => [])))
+    expect(blocked.allowed_top_level_params).not_to include("short_video_url")
+    expect(allowed.allowed_top_level_params).to include("short_video_url")
+    expect(allowed.allowed_frontend_fields).to include("short_video_url")
+  end
+
   it "dono da conta edita tudo (nada travado)" do
     owner = create(:admin_user, :admin, email: "owner-#{SecureRandom.hex(4)}@salute.test")
     policy = described_class.for(owner)
