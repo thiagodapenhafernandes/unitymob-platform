@@ -26,6 +26,28 @@ RSpec.describe "Contrato dos temas públicos", type: :request do
     context "tema #{theme_key} (variante #{variant})" do
       before { tenant.update_columns(public_site_theme: theme_key) }
 
+      it "exibe Shorts na home e no detalhe e vídeos no empreendimento usando o mesmo player" do
+        short_url = "https://www.youtube.com/shorts/_2SaTVBZn0o"
+        property = create(:habitation, tenant:, short_video_url: short_url, address_attributes: address)
+        hidden = create(:habitation, tenant:, short_video_url: short_url, exibir_no_site_flag: false, address_attributes: address)
+        section = tenant.home_sections.create!(section_type: :featured_videos, title: "Vídeos", active: true, order_position: 1)
+        section.home_section_items.create!(source_type: "external", title: "Manual preservado", source_url: "https://youtu.be/dQw4w9WgXcQ", active: true)
+        get root_path
+        expect(response).to have_http_status(:ok)
+        triggers = html.css(".home-video-card__trigger")
+        expect(triggers.map { |node| node["data-property-url"] }).to include(habitation_path(property))
+        expect(triggers.map { |node| node["data-property-url"] }).not_to include(habitation_path(hidden))
+        expect(triggers.map { |node| node["data-title"] }).to include("Manual preservado")
+        expect(html.at_css("[data-home-video-showcase-target='railNext']")).to be_present
+        get habitation_path(property)
+        expect(response).to have_http_status(:ok)
+        expect(html.at_css(".public-theme-property-videos--#{variant} iframe")["src"]).to include("/embed/_2SaTVBZn0o?autoplay=0")
+        development = create(:habitation, tenant:, tipo: "Empreendimento", nome_empreendimento: "Vídeos", short_video_url: short_url, videos: ["https://youtu.be/dQw4w9WgXcQ"], address_attributes: address)
+        get empreendimento_details_path(development)
+        expect(response).to have_http_status(:ok)
+        expect(html.css(".public-theme-property-videos--#{variant} iframe").size).to eq(2)
+      end
+
       it "usa a captura compartilhada no contato administrativo e nos formulários publicados" do
         form = PublicForm.ensure_default_announce_property!(tenant: tenant)
         get "/contato"

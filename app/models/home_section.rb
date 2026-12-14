@@ -39,24 +39,7 @@ class HomeSection < ApplicationRecord
       label: "Com tour virtual",
       where: ["NULLIF(BTRIM(COALESCE(habitations.tour_virtual, '')), '') IS NOT NULL"]
     },
-    "com_video" => {
-      label: "Com vídeo",
-      where: [
-        <<~SQL.squish
-          jsonb_typeof(habitations.videos) = 'array'
-          AND EXISTS (
-            SELECT 1
-            FROM jsonb_array_elements_text(habitations.videos) AS video_items(value)
-            WHERE NULLIF(BTRIM(video_items.value), '') IS NOT NULL
-              AND (
-                video_items.value ~ '^[A-Za-z0-9_-]{11}$'
-                OR video_items.value ~* '(youtube\\.com|youtu\\.be|vimeo\\.com)'
-                OR video_items.value ~* '\\.(mp4|mov|m4v|webm|ogg|ogv|3gp)(\\?|#|$)'
-              )
-          )
-        SQL
-      ]
-    },
+    "com_video" => { label: "Com vídeo", scope: :with_site_video },
     "com_fotos" => { label: "Com fotos", scope: :with_photos },
     "tem_placa" => { label: "Tem Placa", column: :tem_placa_flag },
     "exclusivo" => { label: "Exclusivo", column: :exclusivo_flag },

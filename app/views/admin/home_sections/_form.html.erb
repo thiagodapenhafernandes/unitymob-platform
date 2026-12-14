@@ -93,12 +93,12 @@
 
     <div data-conditional-reveal-target="panel" data-conditional-reveal-values="videos" <%= "hidden" unless kind == "videos" %>>
       <%= ax_studio_group(title: "Vitrine de vídeos", icon: "camera-video",
-                          subtitle: "Misture imóveis com vídeo, URLs externas e vídeos importados para o Spaces da conta.") do %>
+                          subtitle: "Os Shorts vêm do cadastro dos imóveis. Você também pode manter uma seleção própria e vídeos manuais.") do %>
         <div class="tw-mb-3">
           <%= label_tag "home_section_video_property_ids", "Imóveis com vídeo", class: "ax-label" %>
           <% if (@property_options || []).blank? %>
             <div class="tw-mb-2">
-              <%= ax_inline_notice(tone: :warning, icon: "camera-video-off", compact: true, body: "Nenhum imóvel publicável com vídeo válido foi encontrado. Cadastre um link de YouTube, Vimeo ou MP4 no imóvel para ele aparecer aqui.") %>
+              <%= ax_inline_notice(tone: :warning, icon: "camera-video-off", compact: true, body: "Nenhum imóvel publicável com vídeo válido foi encontrado. Cadastre um Shorts nas mídias do imóvel para ele aparecer automaticamente aqui.") %>
             </div>
           <% end %>
           <%= select_tag "home_section[property_filters][selected_property_ids][]",
@@ -112,7 +112,7 @@
                   tom_select_options_value: { plugins: ["remove_button"], maxOptions: 500, placeholder: "Buscar por código, título ou localização" }
                 } %>
           <small class="tw-text-ink-muted">
-            Deixe vazio para a seção usar automaticamente os imóveis públicos com vídeo. Os chips de cidade são gerados pela vitrine e filtram apenas o que aparece na Home.
+            Deixe vazio para buscar automaticamente os imóveis públicos com Shorts, dos mais recentes para os mais antigos. Até 12 vídeos (6 com filtro de locação). Ao selecionar imóveis, a curadoria manual é mantida, inclusive os vídeos completos existentes. Os chips de cidade são gerados pela vitrine e filtram apenas o que aparece na Home.
           </small>
         </div>
 

@@ -39,6 +39,7 @@ module HomeSections
       return { manual:, automatic: [] } if manual.any?
 
       automatic_scope = section.apply_property_filters(self.class.eligible(habitations))
+      automatic_scope = automatic_scope.with_short_video if section.featured_videos?
       automatic_scope = automatic_scope.newest_first if automatic_scope.respond_to?(:newest_first)
       candidates = automatic_scope.limit(limit + exclude_ids.size).pluck(:id)
       fresh, repeated = candidates.partition { |id| exclude_ids.exclude?(id) }

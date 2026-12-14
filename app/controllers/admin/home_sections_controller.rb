@@ -182,7 +182,7 @@ class Admin::HomeSectionsController < Admin::BaseController
     return [] if requested_ids.empty?
 
     scope = HomeSections::Showcase.eligible(current_tenant.habitations, development:)
-    scope = scope.where(*HomeSection::PROPERTY_FILTER_OPTIONS.fetch("com_video").fetch(:where)) if videos
+    scope = scope.with_site_video if videos
     available_ids = scope.where(id: requested_ids).reorder(nil).pluck(:id).map(&:to_i)
     requested_ids & available_ids
   end
@@ -196,7 +196,7 @@ class Admin::HomeSectionsController < Admin::BaseController
     video_content = content_kind == "videos" || @home_section&.featured_videos?
     development = params.dig(:home_section, :property_filters, :empreendimentos).present? || @home_section&.development_content?
     scope = HomeSections::Showcase.eligible(current_tenant.habitations, development: development.present?).includes(:address)
-    scope = scope.where(*HomeSection::PROPERTY_FILTER_OPTIONS.fetch("com_video").fetch(:where)) if video_content
+    scope = scope.with_site_video if video_content
 
     selected_records = selected_ids.any? ? scope.where(id: selected_ids) : Habitation.none
     recent_records = scope.where.not(id: selected_ids).newest_first.limit(1_500)

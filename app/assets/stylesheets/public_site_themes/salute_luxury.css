@@ -5767,3 +5767,7 @@ body.no-scroll { overflow: hidden; }
   color: var(--color-primary);
   border-radius: 4px;
 }
+
+.public-theme-property-videos--salute-luxury { padding-block: 1.5rem; border-top: 1px solid var(--sl-line, #ddd); }
+.public-theme-property-videos--salute-luxury .public-theme-property-videos__title { margin: 0 0 1.25rem; color: var(--color-primary); font-size: 1.5rem; font-family: var(--sl-serif, Georgia, serif); }
+.public-theme-property-videos--salute-luxury .public-theme-property-videos__caption a { color: var(--color-primary); text-decoration: underline; text-underline-offset: .2em; }

@@ -86,6 +86,7 @@ pt-BR:
         position: "Posição"
         mask: "Máscara"
       habitation:
+        short_video_url: "Vídeo curto vertical (Shorts)"
         codigo: "Código"
         categoria: "Categoria"
       habitation/address:

@@ -37,7 +37,9 @@ module HomeSections
         split = showcase.property_split
         ids = split.values.flatten
         manual = split[:manual].size
-        matching = section.apply_property_filters(tenant.habitations.active.without_developments).count
+        matching_scope = section.apply_property_filters(tenant.habitations.active.without_developments)
+        matching_scope = matching_scope.with_short_video if section.featured_videos?
+        matching = matching_scope.count
       end
 
       {

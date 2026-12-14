@@ -1,4 +1,8 @@
 <% return_path = @return_to_path || edit_admin_habitation_path(@habitation.id, anchor: "media") %>
+<% content_for :mobile_detail_header do %>
+  <%= render "admin/shared/ui/mobile_detail_header", title: "Mídia do imóvel", subtitle: @habitation.codigo,
+        back_path: return_path, icon: "camera-video" %>
+<% end %>
 <% media_count = (@habitation.photos.attached? ? @habitation.photos.attachments.size : 0) + (@habitation.pictures.is_a?(Array) ? @habitation.pictures.size : 0) %>
 
 <% content_for :admin_contextbar_breadcrumb do %>
@@ -128,7 +132,7 @@
            class_name: "habitation-property-editor-main habitation-media-page-shell",
            main_class: "habitation-property-main-pane",
            main_label: "Módulo de mídia do imóvel",
-           main_body_class: "habitation-property-main-body habitation-media-page-body",
+           main_body_class: "habitation-media-page-body",
            main: media_main,
            aside: media_aside,
            aside_first: true,

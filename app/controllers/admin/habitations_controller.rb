@@ -3117,7 +3117,7 @@ class Admin::HabitationsController < Admin::BaseController
       :rental_management_answer,
       :rental_management_flag, :home_corporate_flag, :home_corporate_position,
       :key_location, :key_location_notes, :senha_portaria, :senha_imovel, :ordered_photo_ids, :ordered_picture_indices, :site_hidden_photo_ids, :site_hidden_picture_urls, :intake_status,
-      :use_development_photos_flag, :portal_reel,
+      :use_development_photos_flag, :portal_reel, :short_video_url,
       rental_guarantee_method: [],
       videos: [], plantas: [], fotos_empreendimento: [], photos: [],
       fichas_cadastro: [], autorizacoes_venda: [], documentos: [],

@@ -1,11 +1,16 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["card", "chip", "dialog", "media", "progress", "title", "location", "price", "propertyLink"]
+  static targets = ["card", "chip", "dialog", "media", "progress", "title", "location", "price", "propertyLink", "rail", "railPrevious", "railNext"]
 
   connect() {
     this.currentIndex = 0
     this.activeCity = ""
+    this.updateRail = this.updateRail.bind(this)
+    this.railTarget.addEventListener("scroll", this.updateRail, { passive: true })
+    this.resizeObserver = new ResizeObserver(this.updateRail)
+    this.resizeObserver.observe(this.railTarget)
+    this.updateRail()
     this.onKeydown = this.handleKeydown.bind(this)
     document.addEventListener("keydown", this.onKeydown)
     this.dialogTarget.addEventListener("close", () => this.clearMedia())
@@ -17,21 +22,67 @@ export default class extends Controller {
   disconnect() {
     document.removeEventListener("keydown", this.onKeydown)
     this.clearMedia()
+    this.resizeObserver.disconnect()
+    this.railTarget.removeEventListener("scroll", this.updateRail)
   }
 
   filter(event) {
     this.activeCity = event.params.city || ""
 
     this.chipTargets.forEach((chip) => {
-      chip.classList.toggle("is-active", (chip.dataset.homeVideoShowcaseCityParam || "") === this.activeCity)
+      const active = (chip.dataset.homeVideoShowcaseCityParam || "") === this.activeCity
+      chip.classList.toggle("is-active", active)
+      chip.setAttribute("aria-pressed", String(active))
     })
 
     this.cardTargets.forEach((card) => {
       card.hidden = this.activeCity !== "" && card.dataset.city !== this.activeCity
     })
+    this.railTarget.scrollTo({ left: 0, behavior: "instant" })
+    this.updateRail()
+  }
+
+  scrollRail(event) {
+    const direction = event.params.direction || 1
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    this.railTarget.scrollBy({ left: direction * this.railTarget.clientWidth * 0.8, behavior: reduced ? "instant" : "smooth" })
+  }
+
+  updateRail() {
+    const rail = this.railTarget
+    this.railPreviousTarget.disabled = rail.scrollLeft <= 2
+    this.railNextTarget.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2
+  }
+
+  startDrag(event) {
+    this.dragged = false
+    if (event.pointerType !== "mouse" || event.button !== 0) return
+    this.drag = { x: event.clientX, scroll: this.railTarget.scrollLeft, pointerId: event.pointerId }
+  }
+
+  dragRail(event) {
+    if (!this.drag) return
+    const distance = event.clientX - this.drag.x
+    if (Math.abs(distance) > 8) {
+      this.dragged = true
+      this.railTarget.setPointerCapture(event.pointerId)
+    }
+    if (!this.dragged) return
+    this.railTarget.scrollLeft = this.drag.scroll - distance
+    event.preventDefault()
+  }
+
+  endDrag() {
+    if (this.drag && this.railTarget.hasPointerCapture(this.drag.pointerId)) this.railTarget.releasePointerCapture(this.drag.pointerId)
+    this.drag = null
   }
 
   open(event) {
+    if (this.dragged) {
+      this.dragged = false
+      event.preventDefault()
+      return
+    }
     this.show(Number.parseInt(event.params.index, 10) || 0)
   }
 
@@ -102,7 +153,7 @@ export default class extends Controller {
 
     if (trigger.dataset.directUrl) {
       const video = document.createElement("video")
-      video.controls = false
+      video.controls = true
       video.autoplay = true
       video.muted = false
       video.playsInline = true
@@ -151,10 +202,10 @@ export default class extends Controller {
     parsedUrl.searchParams.set("autoplay", "1")
     parsedUrl.searchParams.set("playsinline", "1")
     if (provider === "youtube") {
-      parsedUrl.searchParams.set("controls", "0")
+      parsedUrl.searchParams.set("controls", "1")
       parsedUrl.searchParams.set("rel", "0")
     } else if (provider === "vimeo") {
-      parsedUrl.searchParams.set("controls", "0")
+      parsedUrl.searchParams.set("controls", "1")
     }
     return parsedUrl.toString()
   }

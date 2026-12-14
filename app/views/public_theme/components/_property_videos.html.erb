@@ -1,0 +1,32 @@
+<%
+  record = local_assigns.fetch(:habitation)
+  variant = local_assigns.fetch(:variant, "default")
+  short = home_video_payload(record.public_short_video_url)
+  full = record.empreendimento? ? Array(record.videos).filter_map { |url| home_video_payload(url) }.reject { |video| video[:url] == short&.dig(:url) } : []
+  items = ([short && { video: short, short: true }] + full.map { |video| { video: video, short: false } }).compact
+%>
+<% if items.any? %>
+  <section class="public-theme-property-videos public-theme-property-videos--<%= variant %>" aria-label="Vídeos de <%= record.display_title %>">
+    <h2 class="public-theme-property-videos__title">Conheça em vídeo</h2>
+    <div class="public-theme-property-videos__grid">
+      <% items.each do |item| %>
+        <% video = item[:video] %>
+        <figure class="public-theme-property-videos__item">
+          <div class="public-theme-property-videos__frame<%= " public-theme-property-videos__frame--short" if item[:short] %>">
+            <% if video[:embed_url] %>
+              <% embed_url = video[:embed_url].sub("autoplay=1", "autoplay=0") %>
+              <iframe src="<%= embed_url %>" title="<%= item[:short] ? "Shorts" : "Vídeo" %> de <%= record.display_title %>" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+            <% else %>
+              <video controls playsinline preload="none" poster="<%= home_property_video_poster(record, video) %>">
+                <source src="<%= video[:direct_url] %>" type="<%= video[:content_type] %>">
+              </video>
+            <% end %>
+          </div>
+          <figcaption class="public-theme-property-videos__caption">
+            <%= link_to "Abrir #{item[:short] ? 'Shorts' : 'vídeo'} em nova aba", video[:url], target: "_blank", rel: "noopener noreferrer" %>
+          </figcaption>
+        </figure>
+      <% end %>
+    </div>
+  </section>
+<% end %>

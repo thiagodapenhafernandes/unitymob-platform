@@ -270,6 +270,7 @@
               variant: "default",
               class_name: "public-habitations-show__amenities" %>
 
+  <%= render "public_theme/components/property_videos", habitation: @habitation, variant: "default" %>
         <section class="public-habitations-show__description">
           <h2 class="public-habitations-show__section-title mb-4 text-sm font-bold uppercase tracking-[0.22em] text-gray-400">Descrição</h2>
           <% description_content = @habitation.display_description %>

@@ -1,0 +1,13 @@
+/* Shared geometry: the embedded player keeps the same controls in every theme. */
+.public-theme-property-videos { margin-block: 2rem; min-width: 0; }
+.public-theme-property-videos__grid { display: flex; flex-wrap: wrap; align-items: start; gap: 1.5rem; }
+.public-theme-property-videos__item { margin: 0; flex: 1 1 24rem; width: 100%; max-width: 36rem; }
+.public-theme-property-videos__item:has(.public-theme-property-videos__frame--short) { flex: 0 1 20rem; width: min(100%, 20rem); }
+.public-theme-property-videos__frame { aspect-ratio: 16 / 9; overflow: hidden; background: #111; border-radius: inherit; }
+.public-theme-property-videos__frame--short { aspect-ratio: 9 / 16; }
+.public-theme-property-videos__frame iframe,
+.public-theme-property-videos__frame video { display: block; width: 100%; height: 100%; border: 0; object-fit: contain; }
+.public-theme-property-videos__caption { margin-top: .75rem; font-size: .875rem; }
+.public-theme-property-videos--default { padding: 1.5rem; background: var(--public-theme-surface, #fff); border: 1px solid var(--public-theme-border, #e5e7eb); border-radius: 1rem; }
+.public-theme-property-videos--default .public-theme-property-videos__title { margin: 0 0 1.25rem; font-size: 1.25rem; font-weight: 700; color: var(--color-primary); }
+.public-theme-property-videos--default .public-theme-property-videos__caption a { color: var(--color-primary); text-decoration: underline; text-underline-offset: .2em; }
