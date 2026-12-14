@@ -39,6 +39,7 @@ RSpec.describe "Contrato dos temas públicos", type: :request do
         expect(triggers.map { |node| node["data-property-url"] }).not_to include(habitation_path(hidden))
         expect(triggers.map { |node| node["data-title"] }).to include("Manual preservado")
         expect(html.at_css("[data-home-video-showcase-target='railNext']")).to be_present
+        expect(html.at_css("[data-home-video-showcase-target='propertyLink']")["data-turbo-frame"]).to eq("_top")
         get habitation_path(property)
         expect(response).to have_http_status(:ok)
         expect(html.at_css(".public-theme-property-videos--#{variant} iframe")["src"]).to include("/embed/_2SaTVBZn0o?autoplay=0")
