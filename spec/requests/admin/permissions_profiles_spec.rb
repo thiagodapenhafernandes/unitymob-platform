@@ -29,7 +29,7 @@ RSpec.describe "Admin profile permissions", type: :request do
     )
   end
 
-  it "bloqueia gerente de imprimir e exportar imóveis" do
+  it "bloqueia perfil personalizado com escopo de equipe de imprimir e exportar imóveis" do
     manager_profile = build_manager_profile(position: 700)
     manager = create(:admin_user, profile: manager_profile)
 
@@ -42,6 +42,49 @@ RSpec.describe "Admin profile permissions", type: :request do
     expect(response).to redirect_to(admin_habitations_path)
 
     get print_admin_habitations_path
+    expect(response).to redirect_to(admin_habitations_path)
+  end
+
+  it "permite ao gerente imprimir todos os modelos do catálogo sem liberar exportação CSV ou divulgação" do
+    manager_profile = Tenant.default.profiles.find_by!(key: "gerente")
+    manager_profile.update!(permissions: Profile.default_permissions_for("Gerente"))
+    manager = create(:admin_user, profile: manager_profile)
+    property = create(:habitation, tenant: manager.tenant, admin_user: manager, categoria: "Apartamento")
+    foreign = create(:habitation, tenant: Tenant.create!(name: "Outra conta impressão", slug: "outra-conta-impressao"))
+    sign_in manager
+
+    %w[cards tabela].each do |view_mode|
+      get admin_habitations_path(visualizacao: view_mode)
+      expect(response).to have_http_status(:ok)
+      document = Nokogiri::HTML(response.body)
+      expect(document.css(".habitations-print-menu a").size).to eq(Admin::HabitationsController::REPORT_TYPES.size)
+      expect(document.at_css("[data-bulk-publish-target='item'][data-id='#{property.id}']")).to be_present
+      expect(document.at_css("[data-action='click->bulk-publish#prepareVisitSheet']")).to be_present
+      expect(document.at_css("[data-action='click->bulk-publish#openModal']")).to be_nil
+    end
+
+    Admin::HabitationsController::REPORT_TYPES.each do |report_type, title|
+      get print_admin_habitations_path(report_type: report_type, full_print: "1")
+      expect(response).to have_http_status(:ok), "esperava abrir #{report_type}"
+      expect(response.body).to include(title)
+    end
+
+    get print_admin_habitations_path(report_type: "visit_sheet", selected_ids: [property.id, foreign.id], full_print: "1")
+    expect(response).to have_http_status(:ok)
+    expect(Nokogiri::HTML(response.body).css(".visit-sheet__reference strong").map(&:text)).to eq([property.codigo])
+    expect(DataExportAuditLog.last.admin_user_id).to eq(manager.id)
+
+    post export_admin_habitations_path
+    expect(response).to redirect_to(admin_habitations_path)
+    get exports_admin_habitations_path
+    expect(response).to redirect_to(admin_habitations_path)
+    post bulk_publish_admin_habitations_path
+    expect(response).to have_http_status(:forbidden)
+  end
+
+  it "continua bloqueando a impressão para corretores sem escopo total" do
+    sign_in create(:admin_user, profile: agent_profile)
+    get print_admin_habitations_path(report_type: "visit_sheet")
     expect(response).to redirect_to(admin_habitations_path)
   end
 
