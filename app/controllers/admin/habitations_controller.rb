@@ -12,7 +12,8 @@ class Admin::HabitationsController < Admin::BaseController
   requires_permission :view, :imoveis
   before_action :authorize_administrative_review_filter!
   requires_permission :create, :imoveis, only: [:new, :create, :duplicate]
-  before_action :authorize_data_export!, only: [:print, :export, :exports, :export_status, :download_export, :destroy_export]
+  before_action :authorize_habitation_print!, only: :print
+  before_action :authorize_data_export!, only: [:export, :exports, :export_status, :download_export, :destroy_export]
   before_action :authorize_bulk_publish!, only: [:bulk_publish, :bulk_publish_eligibility, :share_selection]
   before_action :scope_habitations_by_permission, only: [:edit, :update, :destroy, :duplicate, :operational_hub, :gallery, :confirm_owner_contact, :purge_attachment, :generate_ai_preview, :format_ai_suggestion, :apply_ai_suggestion]
   require "csv"
@@ -107,7 +108,7 @@ class Admin::HabitationsController < Admin::BaseController
   helper_method :can_create_internal_intake?
   helper_method :can_destroy_habitation?
   helper_method :can_duplicate_habitation?
-  helper_method :can_bulk_publish_habitations?
+  helper_method :can_bulk_publish_habitations?, :can_print_habitations?
   helper_method :can_edit_protected_habitation_fields?
   helper_method :can_manage_habitation_responsibles?
   helper_method :broker_restricted_habitation_edit?, :broker_habitation_allowed_fields,
@@ -909,6 +910,19 @@ class Admin::HabitationsController < Admin::BaseController
     unless habitation && property_viewable?(habitation)
       redirect_to admin_habitations_path, alert: "Você não tem acesso a este imóvel."
     end
+  end
+
+  def can_print_habitations?
+    return false unless can?(:view, :imoveis)
+    return true if tenant_owner? || owns_all_resource?(:imoveis)
+
+    current_admin_user&.vertical_profile&.gerente?
+  end
+
+  def authorize_habitation_print!
+    return if can_print_habitations?
+
+    redirect_to admin_habitations_path, alert: "Você não tem permissão para imprimir imóveis."
   end
 
   def authorize_data_export!

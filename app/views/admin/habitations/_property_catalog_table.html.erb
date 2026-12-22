@@ -1,7 +1,7 @@
 <div class="ax-property-table-wrap">
   <table class="ax-property-table" data-ax-table-columns-target="table">
     <colgroup>
-      <% if bulk_actions_allowed %>
+      <% if selection_allowed %>
         <col class="ax-property-table__col-select" data-column="select">
       <% end %>
       <col class="ax-property-table__col-property" data-column="property">
@@ -13,7 +13,7 @@
     </colgroup>
     <thead>
       <tr>
-        <% if bulk_actions_allowed %>
+        <% if selection_allowed %>
           <th class="ax-property-table__check" data-column="select">Sel.</th>
         <% end %>
         <th data-column="property">Imóvel</th>
@@ -58,7 +58,7 @@
             class="<%= 'is-muted' if imovel.inactive_for_admin_card? %>"
             data-controller="clickable-card"
             data-clickable-card-url-value="<%= catalog_card_path %>">
-          <% if bulk_actions_allowed %>
+          <% if selection_allowed %>
             <td class="ax-property-table__check" data-column="select">
               <input type="checkbox"
                      data-bulk-publish-target="item"

@@ -23,7 +23,9 @@
   clear_extras_params = clear_extra_filter_params
   total_habitations_count = current_tenant.habitations.count
   bulk_actions_allowed = can_bulk_publish_habitations?
-  filters_json = request.query_parameters.except("page").to_json.html_safe if bulk_actions_allowed
+  print_allowed = can_print_habitations?
+  selection_allowed = bulk_actions_allowed || print_allowed
+  filters_json = request.query_parameters.except("page").to_json.html_safe if selection_allowed
   current_sort_key = sort_options.key?(params[:sort].to_s) ? params[:sort].to_s : "data_cadastro_crm"
   current_sort_label = sort_options[current_sort_key][:label]
   next_sort_direction = sort_direction == "asc" ? "desc" : "asc"
@@ -34,7 +36,7 @@
   current_per_page = @per_page.to_i.positive? ? @per_page.to_i : @habitations.per_page.to_i
   page_size_options = @page_size_options.presence || [10, 20]
   catalog_controller_names = ["catalog-anchor-scroll"]
-  catalog_controller_names << "bulk-publish" if bulk_actions_allowed
+  catalog_controller_names << "bulk-publish" if selection_allowed
   normalized_filter_values = lambda do |value, except: nil|
     normalized_except = I18n.transliterate(except.to_s).downcase if except.present?
 
@@ -68,7 +70,7 @@
 <% end %>
 
 <% catalog_main = capture do %>
-    <div class="habitations-master-content" data-controller="<%= catalog_controller_names.join(" ") %>" <% if bulk_actions_allowed %>
+    <div class="habitations-master-content" data-controller="<%= catalog_controller_names.join(" ") %>" <% if selection_allowed %>
          data-bulk-publish-url-value="<%= bulk_publish_admin_habitations_path %>"
          data-bulk-publish-share-url-value="<%= share_selection_admin_habitations_path %>"
          data-bulk-publish-csrf-value="<%= form_authenticity_token %>"
@@ -288,40 +290,42 @@
         <% end %>
       </div>
 
-      <div class="dropdown habitations-print-menu" data-controller="ax-dropdown">
-        <button class="habitations-workspace-heading__tool dropdown-toggle"
-                type="button"
-                data-ax-dropdown-target="trigger"
-                data-action="click->ax-dropdown#toggle"
-                aria-expanded="false">
-          <i class="bi bi-printer"></i> Impressão
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end ax-menu--end habitations-command-menu habitations-command-menu--print"
-            data-ax-dropdown-target="menu"
-            hidden>
-          <li class="habitations-command-menu__header">
-            <span>Modelos de impressão</span>
-            <small><%= @report_types.to_h.size %> opções</small>
-          </li>
-          <% Admin::HabitationsController::REPORT_GROUPS.each do |group_label, report_keys| %>
-            <li class="habitations-command-menu__group"><%= group_label %></li>
-            <% report_keys.each do |report_key| %>
-              <% report_label = @report_types.to_h.fetch(report_key) %>
-              <li>
-                <%= link_to print_admin_habitations_path(printable_params.merge(report_type: report_key, full_print: "1")),
-                            class: "habitations-command-menu__item",
-                            target: "_blank",
-                            rel: "noopener",
-                            data: { turbo: false, action: ("click->bulk-publish#prepareVisitSheet" if report_key == "visit_sheet" && bulk_actions_allowed) } do %>
-                    <span class="habitations-command-menu__item-icon"><i class="bi <%= report_key == 'visit_sheet' ? 'bi-clipboard2-check' : 'bi-file-earmark-text' %>"></i></span>
-                    <span class="habitations-command-menu__item-label"><%= report_label %></span>
-                    <span class="habitations-command-menu__item-status"><i class="bi bi-arrow-up-right-square"></i></span>
-                <% end %>
-              </li>
+      <% if print_allowed %>
+        <div class="dropdown habitations-print-menu" data-controller="ax-dropdown">
+          <button class="habitations-workspace-heading__tool dropdown-toggle"
+                  type="button"
+                  data-ax-dropdown-target="trigger"
+                  data-action="click->ax-dropdown#toggle"
+                  aria-expanded="false">
+            <i class="bi bi-printer"></i> Impressão
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end ax-menu--end habitations-command-menu habitations-command-menu--print"
+              data-ax-dropdown-target="menu"
+              hidden>
+            <li class="habitations-command-menu__header">
+              <span>Modelos de impressão</span>
+              <small><%= @report_types.to_h.size %> opções</small>
+            </li>
+            <% Admin::HabitationsController::REPORT_GROUPS.each do |group_label, report_keys| %>
+              <li class="habitations-command-menu__group"><%= group_label %></li>
+              <% report_keys.each do |report_key| %>
+                <% report_label = @report_types.to_h.fetch(report_key) %>
+                <li>
+                  <%= link_to print_admin_habitations_path(printable_params.merge(report_type: report_key, full_print: "1")),
+                              class: "habitations-command-menu__item",
+                              target: "_blank",
+                              rel: "noopener",
+                              data: { turbo: false, action: ("click->bulk-publish#prepareVisitSheet" if report_key == "visit_sheet" && selection_allowed) } do %>
+                      <span class="habitations-command-menu__item-icon"><i class="bi <%= report_key == 'visit_sheet' ? 'bi-clipboard2-check' : 'bi-file-earmark-text' %>"></i></span>
+                      <span class="habitations-command-menu__item-label"><%= report_label %></span>
+                      <span class="habitations-command-menu__item-status"><i class="bi bi-arrow-up-right-square"></i></span>
+                  <% end %>
+                </li>
+              <% end %>
             <% end %>
-          <% end %>
-        </ul>
-      </div>
+          </ul>
+        </div>
+      <% end %>
 
       <div class="dropdown habitations-sort-menu" data-controller="ax-dropdown">
         <button class="habitations-workspace-heading__tool dropdown-toggle"
@@ -444,15 +448,17 @@
     <% end %>
   </div>
 
-  <% if bulk_actions_allowed %>
+  <% if selection_allowed %>
     <div class="habitations-workspace-bulkline" aria-label="Seleção em massa">
-      <label class="habitations-workspace-heading__select-all" for="bulkPublishMaster">
-        <input type="checkbox"
-               id="bulkPublishMaster"
-               data-bulk-publish-target="master"
-               data-action="change->bulk-publish#toggleAll">
-        <span>Selecionar filtrados</span>
-      </label>
+      <% if bulk_actions_allowed %>
+        <label class="habitations-workspace-heading__select-all" for="bulkPublishMaster">
+          <input type="checkbox"
+                 id="bulkPublishMaster"
+                 data-bulk-publish-target="master"
+                 data-action="change->bulk-publish#toggleAll">
+          <span>Selecionar filtrados</span>
+        </label>
+      <% end %>
 
       <div data-bulk-publish-target="toolbar" class="habitations-workspace-selection" hidden>
         <span class="habitations-workspace-selection__count">
@@ -462,16 +468,18 @@
         <button type="button" class="habitations-workspace-selection__button" data-action="click->bulk-publish#clearSelection">
           Limpar
         </button>
-        <button type="button"
-                class="habitations-workspace-selection__button"
-                data-bulk-publish-target="shareButton"
-                data-action="click->bulk-publish#shareSelection"
-                hidden>
-          <i class="bi bi-link-45deg"></i> Compartilhar seleção
-        </button>
-        <button type="button" class="habitations-workspace-selection__button habitations-workspace-selection__button--primary" data-action="click->bulk-publish#openModal">
-          <i class="bi bi-megaphone"></i> Divulgar
-        </button>
+        <% if bulk_actions_allowed %>
+          <button type="button"
+                  class="habitations-workspace-selection__button"
+                  data-bulk-publish-target="shareButton"
+                  data-action="click->bulk-publish#shareSelection"
+                  hidden>
+            <i class="bi bi-link-45deg"></i> Compartilhar seleção
+          </button>
+          <button type="button" class="habitations-workspace-selection__button habitations-workspace-selection__button--primary" data-action="click->bulk-publish#openModal">
+            <i class="bi bi-megaphone"></i> Divulgar
+          </button>
+        <% end %>
       </div>
     </div>
   <% end %>
@@ -697,7 +705,7 @@
   <% if property_view_mode == "tabela" %>
     <%
       habitation_table_columns = [
-        (["select", "Seleção"] if bulk_actions_allowed),
+        (["select", "Seleção"] if selection_allowed),
         ["property", "Imóvel"],
         ["location", "Localização"],
         ["price", "Valor"],
@@ -710,7 +718,7 @@
          data-ax-table-columns-storage-key-value="admin-habitations-columns:<%= current_admin_user&.id %>">
       <%= render "admin/habitations/property_catalog_table",
                  habitations: @habitations,
-                 bulk_actions_allowed: bulk_actions_allowed %>
+                 selection_allowed: selection_allowed %>
 
       <%= ax_quick_modal(id: "habitationColumnsModal", title: "Colunas da tabela", size: :sm) do %>
         <p class="ax-columns-picker__hint">Escolha quais colunas aparecem na tabela. A preferência fica salva neste navegador.</p>
@@ -735,7 +743,7 @@
       <% @habitations.each do |imovel| %>
         <%= render "admin/habitations/property_catalog_card",
                    imovel: imovel,
-                   bulk_actions_allowed: bulk_actions_allowed %>
+                   selection_allowed: selection_allowed %>
       <% end %>
     </div>
   <% end %>
